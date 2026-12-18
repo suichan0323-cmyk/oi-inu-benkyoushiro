@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>おい、犬勉強しろ V6 — 學習強化與策略進化版</title>
+<style>
+  :root {
+    --bg: #131524; --card: #1d2036; --card2: #252946; --border: #34395e;
+    --accent: #f4a261; --accent2: #e76f51; --green: #4ecdc4; --red: #ff6b6b;
+    --gold: #ffd166; --purple: #b388ff; --blue: #5dade2; --text: #eef0f7; --muted: #9aa0be;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; }
+  body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; overflow-x: hidden; }
+  header {
+    background: linear-gradient(135deg, #1b1e36, #28234a);
+    border-bottom: 1px solid var(--border); padding: 14px 20px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .brand { font-size: 1.25rem; font-weight: 800; color: var(--gold); letter-spacing: 0.5px; }
+  .title-badge { font-size: 0.8rem; background: rgba(179,136,255,0.2); border: 1px solid var(--purple); color: #e2d1ff; padding: 2px 8px; border-radius: 6px; margin-left: 8px; }
+  .stats-bar { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.88rem; align-items: center; }
+  .pill { background: var(--card2); border: 1px solid var(--border); padding: 5px 11px; border-radius: 999px; }
+  .pill strong { color: var(--gold); }
+  .level-switcher {
+    background: #171a2d; border-bottom: 1px solid var(--border);
+    padding: 10px 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  }
+  .lvl-btn {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 6px 16px; border-radius: 999px; cursor: pointer; font-weight: 700; transition: 0.2s;
+  }
+  .lvl-btn.active { background: var(--green); color: #0e1e1d; border-color: var(--green); }
+  nav {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px;
+    background: #171a2d; border-bottom: 1px solid var(--border);
+  }
+  nav button {
+    background: var(--card); color: var(--text); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.2s;
+  }
+  nav button.active { background: var(--accent); color: #1b1510; border-color: var(--accent); }
+  main { max-width: 1080px; margin: 20px auto; padding: 0 16px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px; box-shadow: 0 6px 20px rgba(0,0,0,0.25); position: relative;
+  }
+  .card h2, .card h3 { margin-bottom: 10px; color: var(--gold); }
+  .muted { color: var(--muted); font-size: 0.88rem; }
+  .btn {
+    background: var(--accent); color: #1b1510; border: none; padding: 8px 15px;
+    border-radius: 8px; font-weight: 700; cursor: pointer; transition: 0.2s;
+  }
+  .btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-secondary { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-green { background: var(--green); color: #0e1e1d; }
+  .btn-purple { background: var(--purple); color: #1b112c; }
+  .tag {
+    display: inline-block; font-size: 0.76rem; padding: 2px 8px; border-radius: 6px;
+    background: #2f355c; color: #c7d0ff; margin: 2px 4px 2px 0;
+  }
+  .tag.weak { background: rgba(255,107,107,0.2); color: #ff8e8e; border: 1px solid var(--red); }
+  .rarity-common { color: #d0d5e8; border-color: #6b7294 !important; }
+  .rarity-rare { color: #5dade2; border-color: #5dade2 !important; }
+  .rarity-epic { color: #c39bd3; border-color: #b388ff !important; }
+  .rarity-legendary { color: #ffd166; border-color: #ffd166 !important; }
+  .bar-wrap { background: #101220; border-radius: 999px; height: 14px; overflow: hidden; margin: 6px 0; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; background: var(--green); transition: width 0.3s; }
+  .bar-fill.hp { background: linear-gradient(90deg, #ff6b6b, #ff9f43); }
+  .bar-fill.boss { background: linear-gradient(90deg, #9b5de5, #f15bb5); }
+  .bar-fill.ult { background: linear-gradient(90deg, #ffd166, #f4a261); }
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  @media (max-width: 600px) { .options { grid-template-columns: 1fr; } }
+  .opt-btn {
+    background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    padding: 12px 14px; border-radius: 10px; text-align: left; font-size: 1rem; cursor: pointer; transition: 0.15s;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--accent); background: #2e3358; }
+  .opt-btn.correct { background: rgba(78,205,196,0.22); border-color: var(--green); color: #a7fff8; }
+  .opt-btn.wrong { background: rgba(255,107,107,0.22); border-color: var(--red); color: #ffb3b3; }
+  .explanation {
+    margin-top: 14px; padding: 12px; border-radius: 10px;
+    background: #14172b; border-left: 4px solid var(--accent); font-size: 0.92rem; line-height: 1.55;
+  }
+  .flex { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .mt { margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 8px; }
+  th, td { padding: 8px; border-bottom: 1px solid var(--border); text-align: left; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: #232745; color: var(--gold);
+    border: 1px solid var(--gold); padding: 10px 16px; border-radius: 10px; display: none; z-index: 999;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  textarea {
+    width: 100%; min-height: 120px; background: #101220; color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: monospace; font-size: 0.85rem;
+  }
+  .map-path { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; margin-top: 12px; }
+  .map-node { flex: 1; min-width: 200px; background: #16192c; border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .map-node.cleared { border-color: var(--green); }
+  .map-node.locked { opacity: 0.5; }
+  .kpi-box { background: #15182b; border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+  .kpi-num { font-size: 1.45rem; font-weight: 800; color: var(--gold); }
+  .fx-overlay {
+    position: fixed; inset: 0; z-index: 1800; display: none;
+    align-items: center; justify-content: center; flex-direction: column;
+    backdrop-filter: blur(4px); background: rgba(16, 48, 46, 0.78);
+  }
+  .fx-overlay.lose { background: rgba(56, 16, 22, 0.84); }
+  .fx-card {
+    text-align: center; padding: 26px 32px; border-radius: 20px;
+    border: 2px solid var(--gold); background: rgba(20, 23, 43, 0.96);
+    max-width: 92vw; width: 620px; box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+  }
+  .victory-video-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 2px solid rgba(255, 209, 102, 0.55);
+    background: #0b0d18;
+    margin: 0 auto 16px;
+    display: none;
+  }
+  .victory-video-wrap.show { display: block; }
+  .victory-video-wrap video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .victory-video-fallback {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 16px;
+    background: radial-gradient(circle at center, rgba(255,209,102,0.18), rgba(16,19,34,0.96));
+    color: var(--gold);
+    font-weight: 700;
+  }
+  .victory-video-fallback small {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .fx-title { font-size: 2rem; font-weight: 900; color: var(--gold); }
+  .fx-overlay.lose .fx-title { color: var(--red); }
+
+  /* 擊殺 BOSS 專屬特效：震動 + 全螢幕閃白光 */
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-10px, 6px); }
+    40% { transform: translate(10px, -6px); }
+    60% { transform: translate(-6px, -4px); }
+    80% { transform: translate(6px, 4px); }
+  }
+  .boss-kill-shake {
+    animation: screenShake 0.45s ease-in-out;
+  }
+  @keyframes bossFlash {
+    0% { background: rgba(255, 255, 255, 0.9); }
+    100% { background: transparent; }
+  }
+  #boss-flash-layer {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2000; opacity: 0;
+  }
+  #boss-flash-layer.active {
+    opacity: 1; animation: bossFlash 0.6s ease-out forwards;
+  }
+
+  body.theme-light {
+    --bg: #f3f5fa; --card: #ffffff; --card2: #e9edf5; --border: #cbd3e3;
+    --text: #1c2238; --muted: #5a6482; --gold: #c98a00; --accent: #d97734; --green: #0f9d8a;
+  }
+  body.font-sm { font-size: 14px; }
+  body.font-md { font-size: 16px; }
+  body.font-lg { font-size: 18px; }
+  .toolbar-controls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-left:auto; }
+  .mini-btn {
+    background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600;
+  }
+  .mini-btn.active { background: var(--accent); color: #1b1510; border-color: var(--accent); }
+  .diff-badge { font-size: 0.75rem; padding: 2px 7px; border-radius: 6px; background: rgba(255,209,102,0.18); color: var(--gold); border: 1px solid rgba(255,209,102,0.45); }
+  .reason-btn {
+    background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; cursor: pointer;
+  }
+  .reason-btn.active { background: var(--red); color: #fff; border-color: var(--red); }
+  .exp-grid { display:grid; grid-template-columns: 1fr; gap:6px; margin-top:8px; }
+  .exp-row { background: rgba(255,255,255,0.03); padding:6px 10px; border-radius:6px; border:1px solid var(--border); }
+  body.theme-light .exp-row { background: #f6f8fc; }
+  .boss-mechanics { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; align-items:center; font-size:0.84rem; }
+  .shield-badge { background: rgba(93,173,226,0.22); border: 1px solid var(--blue); color: var(--blue); padding:2px 8px; border-radius:6px; font-weight:700; }
+  .danger-wrap { flex:1; min-width:140px; }
+  .bar-fill.danger { background: linear-gradient(90deg, #ff9f43, #ff3838); }
+  .codex-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap:10px; margin-top:10px; }
+  .codex-item { background: var(--card2); border:1px solid var(--border); border-radius:10px; padding:10px; font-size:0.86rem; }
+  .codex-item.locked { opacity: 0.45; }
+  .kbd-hint { font-size:0.75rem; color: var(--muted); border:1px solid var(--border); padding:1px 6px; border-radius:4px; margin-right:6px; }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <span class="brand">🐕 おい、犬勉強しろ</span>
+    <span id="ui-active-title" class="title-badge">新手旅人</span>
+  </div>
+  <div class="stats-bar">
+    <span class="pill">Lv. <strong id="ui-level">1</strong></span>
+    <span class="pill">EXP <strong id="ui-exp">0/100</strong></span>
+    <span class="pill">💰 <strong id="ui-gold">100</strong></span>
+    <span class="pill">💎 進化石 <strong id="ui-stones">2</strong></span>
+    <span class="pill">❤️ <strong id="ui-maxhp">100</strong></span>
+    <span class="pill">🐾 <strong id="ui-pet">小狐狸</strong></span>
+  </div>
+</header>
+
+<div class="level-switcher">
+  <span>練習程度：</span>
+  <button class="lvl-btn active" data-lvl="N5" onclick="setActiveLevel('N5')">N5</button>
+  <button class="lvl-btn" data-lvl="N4" onclick="setActiveLevel('N4')">N4</button>
+  <button class="lvl-btn" data-lvl="N3" onclick="setActiveLevel('N3')">N3</button>
+  <button class="lvl-btn" data-lvl="N2" onclick="setActiveLevel('N2')">N2</button>
+  <button class="lvl-btn" data-lvl="N1" onclick="setActiveLevel('N1')">N1</button>
+  <div class="toolbar-controls">
+    <span class="muted">難度：</span>
+    <select id="ui-diff-select" class="mini-btn" onchange="setDifficultyMode(this.value)">
+      <option value="auto">自動調整</option>
+      <option value="normal">普通 (★–★★)</option>
+      <option value="hard">困難 (★★–★★★★)</option>
+      <option value="hell">地獄 (★★★–★★★★★)</option>
+    </select>
+    <button class="mini-btn" onclick="cycleFontSize()" title="調整文字大小">A±</button>
+    <button class="mini-btn" onclick="toggleTheme()" id="ui-theme-btn">☀ 淺色</button>
+    <span class="muted">題庫 <strong id="ui-bank-count" style="color:var(--gold);">0</strong>｜連登 <strong id="ui-streak" style="color:var(--green);">1</strong> 天</span>
+  </div>
+</div>
+
+<nav>
+  <button class="active" data-tab="map">🗺️ 世界地圖與劇情</button>
+  <button data-tab="modes">⚔️ 冒險與今日複習</button>
+  <button data-tab="pet">🐾 寵物進化與裝備</button>
+  <button data-tab="report">📊 個人資料與報表</button>
+  <button data-tab="codex">📖 圖鑑收藏</button>
+  <button data-tab="tasks">📜 任務與挑戰</button>
+  <button data-tab="save">💾 存檔管理</button>
+</nav>
+
+<main>
+  <!-- 世界地圖與劇情 -->
+  <section id="tab-map" class="panel active">
+    <div class="card">
+      <h2>🗺️ <span class="ui-cur-lvl">N5</span> 冒險地圖與故事推進</h2>
+      <p class="muted">每個等級都有獨立據點、NPC 對話與 BOSS 戰，點選據點可推進劇情並領取支線獎勵。</p>
+      <div id="story-map-container" class="map-path"></div>
+    </div>
+    <div id="npc-dialog-box" class="card mt" style="display:none; border-color:var(--accent);">
+      <h3 id="npc-name">NPC</h3>
+      <p id="npc-text" style="line-height:1.6;"></p>
+      <div class="flex mt">
+        <button class="btn btn-green" onclick="claimNpcQuest()">接收／完成支線獎勵</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('npc-dialog-box').style.display='none'">關閉對話</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 冒險與今日複習 -->
+  <section id="tab-modes" class="panel">
+    <div id="mode-selector" class="grid">
+      <div class="card" style="border-color:var(--green);">
+        <h3>📅 今日複習（SRS 間隔排程）</h3>
+        <p class="muted">依照記憶曲線排程，今日到期需複習：<strong id="ui-due-count" style="color:var(--gold);">0</strong> 題（全部等級合計或當前等級）。</p>
+        <button class="btn btn-green mt" onclick="startQuizMode('due')">開始今日複習</button>
+      </div>
+      <div class="card">
+        <h3>🏃 10 題冒險（<span class="ui-cur-lvl">N5</span>）</h3>
+        <p class="muted">僅抽 <strong class="ui-cur-lvl">N5</strong> 題目，完成後計入每日冒險任務。</p>
+        <button class="btn mt" onclick="startQuizMode('adventure')">開始冒險</button>
+      </div>
+      <div class="card">
+        <h3>🎯 弱點特訓（<span class="ui-cur-lvl">N5</span>）</h3>
+        <p class="muted">優先抽取正確率低於 65% 的考點。</p>
+        <button class="btn mt" onclick="startQuizMode('weakness')">開始特訓</button>
+      </div>
+      <div class="card">
+        <h3>🔥 無盡模式（<span class="ui-cur-lvl">N5</span>）</h3>
+        <p class="muted">持續挑戰累積連擊與金幣，直到 HP 歸零。</p>
+        <button class="btn mt" onclick="startQuizMode('endless')">開始無盡</button>
+      </div>
+    </div>
+
+    <div id="battle-area" class="card mt" style="display:none;">
+      <div class="flex" style="justify-content:space-between;">
+        <div>
+          <strong id="battle-title">戰鬥中</strong>
+          <span id="battle-lvl-badge" class="tag" style="background:var(--green);color:#0e1e1d;">N5</span>
+          <span id="battle-progress" class="tag">1/10</span>
+          <span id="battle-combo" class="tag">連擊 0</span>
+        </div>
+        <button class="btn btn-secondary" onclick="exitBattle()">撤退</button>
+      </div>
+      <div class="grid mt" style="grid-template-columns:1fr 1fr;">
+        <div>
+          <div class="muted">玩家 HP：<span id="player-hp-text">100/100</span></div>
+          <div class="bar-wrap"><div id="player-hp-bar" class="bar-fill hp" style="width:100%"></div></div>
+        </div>
+        <div id="enemy-status" style="display:none;">
+          <div class="muted"><span id="enemy-name">BOSS</span> HP：<span id="enemy-hp-text">100/100</span> <span id="boss-phase-badge" class="tag">階段 1</span></div>
+          <div class="bar-wrap"><div id="enemy-hp-bar" class="bar-fill boss" style="width:100%"></div></div>
+          <div class="boss-mechanics">
+            <span id="boss-shield-badge" class="shield-badge" style="display:none;">🛡 護盾：連對 0/2</span>
+            <span id="boss-weak-badge" class="tag weak" style="display:none;">弱點：文法</span>
+            <div class="danger-wrap">
+              <div class="muted" style="font-size:0.75rem;">危險值：<span id="boss-danger-text">0/100</span></div>
+              <div class="bar-wrap" style="height:8px;margin:2px 0;"><div id="boss-danger-bar" class="bar-fill danger" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mt" style="padding:14px; background:#14172b; border-radius:10px; border:1px solid var(--border);">
+        <div id="q-tags"></div>
+        <h3 id="q-text" style="margin-top:8px; color:#fff; font-size:1.2rem; line-height:1.5;"></h3>
+      </div>
+      <div id="q-options" class="options"></div>
+      <div class="flex mt">
+        <button id="hint-btn" class="btn btn-secondary" onclick="usePetHint()">💡 寵物提示</button>
+        <button id="next-btn" class="btn" style="display:none;" onclick="nextQuestion()">下一題 ➜</button>
+      </div>
+      <div id="mistake-reason-box" class="mt" style="display:none;"></div>
+      <div id="q-explanation" class="explanation" style="display:none;"></div>
+    </div>
+  </section>
+
+  <!-- 寵物進化與裝備強化 -->
+  <section id="tab-pet" class="panel">
+    <div class="grid">
+      <div class="card">
+        <h2>🐾 寵物與進化系統</h2>
+        <p class="muted">收集「進化石 💎」並達成答題數即可進化，解鎖更強學習加成！</p>
+        <div id="pet-list" class="mt"></div>
+      </div>
+      <div class="card">
+        <h2>🗡️ 裝備強化（+1～+10）與套裝</h2>
+        <p class="muted">穿戴 2 件同套裝可觸發效果（例：<strong>文法大師套裝</strong>＝文法題 EXP +20%）。</p>
+        <div id="set-bonus-info" class="tag mt" style="display:none; background:rgba(78,205,196,0.2); color:var(--green);"></div>
+        <div id="equip-current" class="mt"></div>
+        <h3 class="mt">背包（可裝備／強化）</h3>
+        <div id="equip-inv" class="mt"></div>
+        <h3 class="mt">📖 裝備收藏圖鑑</h3>
+        <div id="equip-codex" class="flex mt"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 個人資料與學習報表 -->
+  <section id="tab-report" class="panel">
+    <div class="card">
+      <h2>📊 個人資料與學習報表</h2>
+      <div id="report-kpis" class="grid mt" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));"></div>
+    </div>
+    <div class="grid mt">
+      <div class="card">
+        <h3>📈 各等級正確率（N5–N1）</h3>
+        <div id="level-acc-chart"></div>
+      </div>
+      <div class="card">
+        <h3>🏷️ 各題型正確率</h3>
+        <div id="cat-acc-chart"></div>
+      </div>
+    </div>
+    <div class="card mt">
+      <h3>🧠 錯題原因分析（全等級）</h3>
+      <div id="reason-breakdown" class="grid mt" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom:14px;"></div>
+      <h3>⚠️ <span class="ui-cur-lvl">N5</span> 考點弱點與 SRS 熟練度</h3>
+      <table id="weakness-table">
+        <thead><tr><th>考點標籤</th><th>答對</th><th>答錯</th><th>正確率</th><th>狀態</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  
+  <!-- 圖鑑收藏 -->
+  <section id="tab-codex" class="panel">
+    <div class="card">
+      <h2>📖 圖鑑收藏中心（V6）</h2>
+      <p class="muted">答題、擊敗 BOSS 與收集裝備皆會自動解鎖圖鑑，隨時複習知識。</p>
+      <div class="flex mt">
+        <button class="mini-btn active" onclick="renderCodex('kanji', this)">漢字圖鑑</button>
+        <button class="mini-btn" onclick="renderCodex('vocab', this)">單字圖鑑</button>
+        <button class="mini-btn" onclick="renderCodex('grammar', this)">文法圖鑑</button>
+        <button class="mini-btn" onclick="renderCodex('boss', this)">BOSS 圖鑑</button>
+        <button class="mini-btn" onclick="renderCodex('pet', this)">寵物圖鑑</button>
+      </div>
+      <div id="codex-progress" class="muted mt"></div>
+      <div id="codex-grid" class="codex-grid"></div>
+    </div>
+  </section>
+
+  <!-- 每日任務、登入與成就稱號 -->
+  <section id="tab-tasks" class="panel">
+    <div class="grid">
+      <div class="card">
+        <h2>📅 每日登入與任務（跨日自動重置）</h2>
+        <div style="padding:12px; background:#14172b; border:1px solid var(--gold); border-radius:10px; margin-bottom:12px;">
+          <div>連續登入：<strong id="ui-task-streak" style="color:var(--gold);">1</strong> 天</div>
+          <button id="login-claim-btn" class="btn btn-green mt" onclick="claimDailyLogin()">領取每日登入獎勵（+50G / +1 進化石）</button>
+        </div>
+        <div id="daily-tasks-list"></div>
+        <h3 class="mt">📆 每週與每月挑戰</h3>
+        <div id="weekly-monthly-list" class="mt"></div>
+      </div>
+      <div class="card">
+        <h2>🏆 成就與稱號</h2>
+        <p class="muted">達成條件即可解鎖並裝備專屬稱號。</p>
+        <div id="achievements-list" class="mt"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 存檔管理 -->
+  <section id="tab-save" class="panel">
+    <div class="card">
+      <h2>💾 存檔匯入與匯出</h2>
+      <div class="flex mt">
+        <button class="btn" onclick="exportSave()">產生匯出 JSON</button>
+        <button class="btn btn-green" onclick="importSave()">驗證並匯入 JSON</button>
+        <button class="btn btn-danger" onclick="resetSave()">重置存檔</button>
+      </div>
+      <textarea id="save-textarea" class="mt" placeholder="匯出內容會顯示於此"></textarea>
+    </div>
+  </section>
+</main>
+
+<div id="fx-overlay" class="fx-overlay">
+  <div class="fx-card">
+    <div id="victory-video-wrap" class="victory-video-wrap">
+      <canvas id="victory-anim-canvas" width="960" height="540" style="width:100%;height:100%;display:block;"></canvas>
+    </div>
+    <div id="fx-emoji" style="font-size:3.2rem;">🎉</div>
+    <div id="fx-title" class="fx-title">VICTORY!</div>
+    <div id="fx-sub" class="mt"></div>
+    <div class="flex mt" style="justify-content:center;">
+      <button class="btn" onclick="closeFxOverlay()">繼續冒險</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<div id="boss-flash-layer"></div>
+
+<script src="questions_n5.js"></script>
+<script src="questions_n4.js"></script>
+<script src="questions_n3.js"></script>
+<script src="questions_n2.js"></script>
+<script src="questions_n1.js"></script>
+<script>
+const LEVELS = ["N5", "N4", "N3", "N2", "N1"];
+const FALLBACK_BANK = {"N5": [{"id": "n5_1", "level": "N5", "category": "漢字讀音", "tags": ["漢字", "讀音"], "question": "「時計」的正確平假名讀音是？", "options": ["とけい", "じけい", "どけい", "とけ"], "answerIndex": 0, "explanation": "「時計」為熟字訓，固定讀作「とけい」。"}, {"id": "n5_2", "level": "N5", "category": "漢字讀音", "tags": ["漢字", "讀音"], "question": "「友達」的正確讀音是？", "options": ["ともだち", "ゆうだち", "ともたつ", "ゆだつ"], "answerIndex": 0, "explanation": "「友達（ともだち）」＝朋友。"}, {"id": "n5_3", "level": "N5", "category": "漢字讀音", "tags": ["漢字", "時間"], "question": "「毎日」的正確讀音是？", "options": ["まいにち", "まいに", "まいひ", "まにち"], "answerIndex": 0, "explanation": "「毎日（まいにち）」＝每天。"}, {"id": "n5_4", "level": "N5", "category": "單字意思", "tags": ["基礎詞彙", "時間"], "question": "「おととい」的意思是？", "options": ["前天", "昨天", "後天", "今天"], "answerIndex": 0, "explanation": "おととい（一昨日）＝前天。"}, {"id": "n5_5", "level": "N5", "category": "單字意思", "tags": ["基礎詞彙", "日常"], "question": "「にぎやか」的意思是？", "options": ["熱鬧的", "安靜的", "寬廣的", "方便的"], "answerIndex": 0, "explanation": "にぎやか（賑やか）＝熱鬧的。"}, {"id": "n5_6", "level": "N5", "category": "單字意思", "tags": ["基礎詞彙", "交通"], "question": "「切符（きっぷ）」的意思是？", "options": ["車票", "地圖", "行李", "護照"], "answerIndex": 0, "explanation": "切符（きっぷ）＝車票、門票。"}, {"id": "n5_7", "level": "N5", "category": "助詞", "tags": ["助詞", "に/で辨析"], "question": "毎日、図書館（　）勉強します。", "options": ["で", "に", "を", "へ"], "answerIndex": 0, "explanation": "「で」表示動作發生的場所。"}, {"id": "n5_8", "level": "N5", "category": "助詞", "tags": ["助詞", "方向"], "question": "明日、東京（　）行きます。", "options": ["へ", "で", "を", "が"], "answerIndex": 0, "explanation": "移動目的地用「へ」或「に」。"}, {"id": "n5_9", "level": "N5", "category": "助詞", "tags": ["助詞", "受詞"], "question": "毎朝、パン（　）食べます。", "options": ["を", "に", "で", "と"], "answerIndex": 0, "explanation": "他動詞的受詞使用助詞「を」。"}, {"id": "n5_10", "level": "N5", "category": "文法", "tags": ["形容詞", "否定形"], "question": "このりんごはあまり（　）です。", "options": ["おいしくない", "おいしくなかった", "おいしない", "おいしいくない"], "answerIndex": 0, "explanation": "い形容詞現在否定：去掉い加「くない」。"}, {"id": "n5_11", "level": "N5", "category": "文法", "tags": ["存在句", "あります/います"], "question": "机の上に本が三冊（　）。", "options": ["あります", "います", "します", "なります"], "answerIndex": 0, "explanation": "無生命物體（書）的存在用「あります」。"}, {"id": "n5_12", "level": "N5", "category": "動詞變化", "tags": ["動詞變化", "て形"], "question": "「書く」的 て形 是？", "options": ["書いて", "書いで", "書って", "書んで"], "answerIndex": 0, "explanation": "く結尾的五段動詞，て形變為「いて」。"}, {"id": "n5_13", "level": "N5", "category": "動詞變化", "tags": ["動詞變化", "ます形"], "question": "「食べる」的 ます形（禮貌現在肯定）是？", "options": ["食べます", "食べります", "食べいす", "食べします"], "answerIndex": 0, "explanation": "一段動詞直接去掉「る」加「ます」。"}, {"id": "n5_14", "level": "N5", "category": "情境對話", "tags": ["寒暄", "日常對話"], "question": "A：「いってきます！」\nB：「（　）」", "options": ["いってらっしゃい", "ただいま", "おかえりなさい", "おじゃまします"], "answerIndex": 0, "explanation": "家人出門說「いってきます」，留在家的人回「いってらっしゃい」。"}, {"id": "n5_15", "level": "N5", "category": "情境對話", "tags": ["寒暄", "餐廳"], "question": "用餐結束時說什麼最道地？", "options": ["ごちそうさまでした", "いただきます", "おやすみなさい", "はじめまして"], "answerIndex": 0, "explanation": "吃飽後感謝招待說「ごちそうさまでした」。"}, {"id": "n5_16", "level": "N5", "category": "日文翻譯", "tags": ["翻譯", "基礎句型"], "question": "「私は毎朝七時に起きます。」的意思是？", "options": ["我每天早上七點起床。", "我每天晚上七點睡覺。", "我昨天早上七點起床。", "我明天七點出門。"], "answerIndex": 0, "explanation": "毎朝＝每天早上；七時に起きます＝七點起床。"}, {"id": "n5_17", "level": "N5", "category": "日文翻譯", "tags": ["翻譯", "地點"], "question": "「駅はどこですか。」的意思是？", "options": ["車站在哪裡？", "車站幾點開？", "這是車站嗎？", "我要去車站。"], "answerIndex": 0, "explanation": "どこ＝哪裡；駅（えき）＝車站。"}, {"id": "n5_18", "level": "N5", "category": "閱讀理解", "tags": ["短文閱讀", "日程"], "question": "「山田さんは月曜日から金曜日まで会社で働きます。土曜日は休みです。」請問山田星期幾休息？", "options": ["星期六", "星期一", "星期五", "每天都工作"], "answerIndex": 0, "explanation": "土曜日は休みです＝星期六休息。"}, {"id": "n5_19", "level": "N5", "category": "閱讀理解", "tags": ["短文閱讀", "購物"], "question": "「このカバンは三千円です。とても安いですが、少し小さいです。」關於這個包包，哪項正確？", "options": ["很便宜但有點小", "很貴而且很大", "很便宜也很大", "要三萬日圓"], "answerIndex": 0, "explanation": "安い＝便宜，少し小さい＝有點小。"}, {"id": "n5_20", "level": "N5", "category": "近義詞辨析", "tags": ["量詞", "辨析"], "question": "點餐時想說「請給我兩杯咖啡」，哪一句最自然？", "options": ["コーヒーを二杯ください。", "コーヒーが二本ください。", "コーヒーを二冊ください。", "コーヒーで二枚ください。"], "answerIndex": 0, "explanation": "杯裝飲料量詞用「杯（はい）」，且受詞用助詞「を」。"}], "N4": [{"id": "n4_1", "level": "N4", "category": "漢字讀音", "tags": ["漢字", "讀音"], "question": "「運転」的正確讀音是？", "options": ["うんてん", "うんでん", "うんてい", "うてん"], "answerIndex": 0, "explanation": "「運転」讀作「うんてん」（開車、駕駛）。"}, {"id": "n4_2", "level": "N4", "category": "漢字讀音", "tags": ["漢字", "讀音"], "question": "「会議」的正確讀音是？", "options": ["かいぎ", "かいき", "がいき", "かいけい"], "answerIndex": 0, "explanation": "「会議（かいぎ）」＝會議。"}, {"id": "n4_3", "level": "N4", "category": "漢字讀音", "tags": ["漢字", "讀音"], "question": "「予定」的正確讀音是？", "options": ["よてい", "よでい", "ゆてい", "よて"], "answerIndex": 0, "explanation": "「予定（よてい）」＝預定、行程。"}, {"id": "n4_4", "level": "N4", "category": "單字意思", "tags": ["詞彙", "日常"], "question": "「習慣（しゅうかん）」的意思是？", "options": ["習慣", "星期", "收穫", "修理"], "answerIndex": 0, "explanation": "習慣（しゅうかん）＝習慣；週間才是星期。"}, {"id": "n4_5", "level": "N4", "category": "單字意思", "tags": ["詞彙", "形容詞"], "question": "「さびしい」的意思是？", "options": ["寂寞的", "可怕的", "吵鬧的", "溫柔的"], "answerIndex": 0, "explanation": "さびしい（寂しい）＝寂寞、孤單。"}, {"id": "n4_6", "level": "N4", "category": "單字意思", "tags": ["詞彙", "職場"], "question": "「経験（けいけん）」的意思是？", "options": ["經驗", "警告", "計劃", "經濟"], "answerIndex": 0, "explanation": "経験（けいけん）＝經驗。"}, {"id": "n4_7", "level": "N4", "category": "助詞", "tags": ["助詞", "受身"], "question": "私は先生（　）ほめられました。", "options": ["に", "を", "で", "へ"], "answerIndex": 0, "explanation": "被動句的動作執行者使用助詞「に」。"}, {"id": "n4_8", "level": "N4", "category": "助詞", "tags": ["助詞", "並列"], "question": "休みの日は、映画を見（　）本を読んだりします。", "options": ["たり", "から", "ので", "のに"], "answerIndex": 0, "explanation": "「～たり～たりします」列舉數個動作。"}, {"id": "n4_9", "level": "N4", "category": "文法", "tags": ["文法", "て形應用"], "question": "教室に入って、椅子に座って（　）。", "options": ["ください", "もいい", "はいけません", "みる"], "answerIndex": 0, "explanation": "「～てください」表示禮貌請求。"}, {"id": "n4_10", "level": "N4", "category": "文法", "tags": ["接續詞", "原因理由"], "question": "雨が降っています。（　）、試合は中止です。", "options": ["それで", "しかし", "または", "それに"], "answerIndex": 0, "explanation": "「それで」表示順接的因果關係（因此）。"}, {"id": "n4_11", "level": "N4", "category": "文法", "tags": ["文法", "條件"], "question": "春に（　）、桜が咲きます。", "options": ["なると", "なって", "なら", "なるまで"], "answerIndex": 0, "explanation": "「～と」表示自然現象或必然結果。"}, {"id": "n4_12", "level": "N4", "category": "動詞變化", "tags": ["動詞變化", "可能形"], "question": "「泳ぐ（游泳）」的可能形是？", "options": ["泳げる", "泳がれる", "泳ぎる", "泳げるられる"], "answerIndex": 0, "explanation": "五段動詞ぐ結尾變「げ」加「る」成為可能形「泳げる」。"}, {"id": "n4_13", "level": "N4", "category": "動詞變化", "tags": ["動詞變化", "自他動詞"], "question": "電気が（　）いますから、部屋が明るいです。", "options": ["ついて", "つけて", "きって", "あけて"], "answerIndex": 0, "explanation": "主詞是「電気」，用自動詞「つく」的進行狀態「ついている」。"}, {"id": "n4_14", "level": "N4", "category": "情境對話", "tags": ["職場/學校", "請求"], "question": "想借朋友的橡皮擦，哪一句說法最合適？", "options": ["消しゴム、貸してくれませんか。", "消しゴム、借りてくれませんか。", "消しゴム、貸してあげませんか。", "消しゴム、もらってください。"], "answerIndex": 0, "explanation": "請對方「借給自己」用「貸してくれませんか」。"}, {"id": "n4_15", "level": "N4", "category": "情境對話", "tags": ["日常對話", "道歉"], "question": "遲到時對朋友說什麼最自然？", "options": ["遅れてすみません。", "お邪魔します。", "おかえりなさい。", "いただきます。"], "answerIndex": 0, "explanation": "遅れてすみません＝抱歉遲到了。"}, {"id": "n4_16", "level": "N4", "category": "日文翻譯", "tags": ["翻譯", "經驗"], "question": "「日本へ行ったことがあります。」的意思是？", "options": ["我去過日本。", "我打算去日本。", "我正在去日本。", "我沒去過日本。"], "answerIndex": 0, "explanation": "動詞た形＋「ことがあります」表示曾經有過某經驗。"}, {"id": "n4_17", "level": "N4", "category": "日文翻譯", "tags": ["翻譯", "義務"], "question": "「宿題をしなければなりません。」的意思是？", "options": ["必須寫作業。", "不需要寫作業。", "可以寫作業。", "正在寫作業。"], "answerIndex": 0, "explanation": "「～なければなりません」表示必須做某事。"}, {"id": "n4_18", "level": "N4", "category": "閱讀理解", "tags": ["短文閱讀", "通知"], "question": "「明日は雨ですから、運動会は来週の日曜日にします。」運動會改到什麼時候？", "options": ["下星期日", "明天", "下星期六", "取消不辦"], "answerIndex": 0, "explanation": "来週の日曜日＝下星期日。"}, {"id": "n4_19", "level": "N4", "category": "近義詞辨析", "tags": ["副詞", "程度"], "question": "風邪は（　）よくなりました。", "options": ["だいぶ", "ぜんぜん", "めったに", "けっして"], "answerIndex": 0, "explanation": "「だいぶ」接肯定，表示「相當、很」。"}, {"id": "n4_20", "level": "N4", "category": "近義詞辨析", "tags": ["副詞", "頻率"], "question": "忙しいので、最近は（　）映画を見ません。", "options": ["あまり", "とても", "ぜひ", "たぶん"], "answerIndex": 0, "explanation": "「あまり＋否定」表示不太、不常。"}], "N3": [{"id": "n3_1", "level": "N3", "category": "漢字讀音", "tags": ["漢字", "讀音"], "question": "「現象」的正確讀音是？", "options": ["げんしょう", "けんしょう", "げんぞう", "げんじょう"], "answerIndex": 0, "explanation": "「現象」讀作「げんしょう」。"}, {"id": "n3_2", "level": "N3", "category": "漢字讀音", "tags": ["漢字", "讀音"], "question": "「確認」的正確讀音是？", "options": ["かくにん", "がくにん", "かくげん", "きゃくにん"], "answerIndex": 0, "explanation": "「確認（かくにん）」＝確認。"}, {"id": "n3_3", "level": "N3", "category": "漢字讀音", "tags": ["漢字", "讀音"], "question": "「効果」的正確讀音是？", "options": ["こうか", "ごうか", "こうが", "きょうか"], "answerIndex": 0, "explanation": "「効果（こうか）」＝效果。"}, {"id": "n3_4", "level": "N3", "category": "單字意思", "tags": ["詞彙", "抽象名詞"], "question": "「解決（かいけつ）」的意思是？", "options": ["解決", "解釋", "解散", "解約"], "answerIndex": 0, "explanation": "解決（かいけつ）＝解決問題。"}, {"id": "n3_5", "level": "N3", "category": "單字意思", "tags": ["詞彙", "副詞"], "question": "「わざわざ」的意思是？", "options": ["特地", "不小心", "偶爾", "姑且"], "answerIndex": 0, "explanation": "わざわざ＝特地、特意。"}, {"id": "n3_6", "level": "N3", "category": "單字意思", "tags": ["詞彙", "形容詞"], "question": "「悔しい（くやしい）」的意思是？", "options": ["不甘心、懊悔", "令人羨慕", "感到安心", "非常害羞"], "answerIndex": 0, "explanation": "悔しい（くやしい）＝不甘心、懊惱。"}, {"id": "n3_7", "level": "N3", "category": "助詞", "tags": ["助詞", "複合助詞"], "question": "この件（　）、後ほどご連絡します。", "options": ["について", "によって", "にとって", "にくらべて"], "answerIndex": 0, "explanation": "「～について」＝關於…（話題）。"}, {"id": "n3_8", "level": "N3", "category": "助詞", "tags": ["助詞", "比較"], "question": "去年の夏（　）、今年は涼しい。", "options": ["にくらべて", "について", "に対して", "によって"], "answerIndex": 0, "explanation": "「～にくらべて」＝與…相比。"}, {"id": "n3_9", "level": "N3", "category": "文法", "tags": ["敬語", "尊敬語"], "question": "社長はもう（　）か。", "options": ["いらっしゃいました", "参りました", "いたしました", "拝見しました"], "answerIndex": 0, "explanation": "「いらっしゃる」是「行く／来る／いる」的尊敬語。"}, {"id": "n3_10", "level": "N3", "category": "文法", "tags": ["複合文法", "ように"], "question": "毎日忘れない（　）、メモを取っています。", "options": ["ように", "ために", "そうに", "みたいに"], "answerIndex": 0, "explanation": "前接非意志性否定形「忘れない」表目的，用「ように」。"}, {"id": "n3_11", "level": "N3", "category": "文法", "tags": ["複合文法", "おかげで/せいで"], "question": "先生（　）、無事試験に合格できました。", "options": ["のおかげで", "のせいで", "のわりに", "のくせに"], "answerIndex": 0, "explanation": "「～のおかげで」表示導致好結果的原因（多虧了）。"}, {"id": "n3_12", "level": "N3", "category": "動詞變化", "tags": ["動詞變化", "使役"], "question": "部長は山田さんを東京へ（　）。", "options": ["行かせた", "行かれた", "行けた", "行った"], "answerIndex": 0, "explanation": "使役態：讓／叫某人去，五段動詞「行く」→「行かせる」。"}, {"id": "n3_13", "level": "N3", "category": "動詞變化", "tags": ["動詞變化", "複合動詞"], "question": "ご飯を食べ（　）ときに、電話が鳴った。", "options": ["かけた", "きった", "ぬいた", "だした"], "answerIndex": 0, "explanation": "「～かける」表示動作剛開始或做到一半。"}, {"id": "n3_14", "level": "N3", "category": "情境對話", "tags": ["職場日語", "敬語"], "question": "接起電話想確認對方身分，以下哪句最禮貌？", "options": ["恐れ入りますが、どちら様でしょうか。", "あなたは誰ですか。", "お名前は何と言いますか。", "すみません、誰ですか。"], "answerIndex": 0, "explanation": "商務電話常用「恐れ入りますが、どちら様でしょうか」。"}, {"id": "n3_15", "level": "N3", "category": "情境對話", "tags": ["日常對話", "建議"], "question": "朋友一直咳嗽，哪一句關心最適合？", "options": ["早めに病院へ行った方がいいよ。", "病院へ行ってもいいよ。", "病院へ行くなよ。", "病院へ行くつもりだよ。"], "answerIndex": 0, "explanation": "「～た方がいい」用於提出建議（最好…）。"}, {"id": "n3_16", "level": "N3", "category": "日文翻譯", "tags": ["翻譯", "複合文法"], "question": "「交通渋滞のせいで、会議に遅刻してしまった。」的正確意思是？", "options": ["因為交通堵塞，結果開會遲到了。", "多虧了交通堵塞，順利趕上會議。", "雖然交通堵塞，但沒有遲到。", "為了避開交通堵塞，提前開會。"], "answerIndex": 0, "explanation": "「～せいで」表示負面原因，「～てしまった」表示遺憾。"}, {"id": "n3_17", "level": "N3", "category": "日文翻譯", "tags": ["翻譯", "逆接"], "question": "「田中さんは新入社員にしては、仕事が速い。」意思是？", "options": ["以新進員工來說，田中工作算很快的。", "因為田中是新進員工，所以工作很慢。", "田中雖然不是新進員工，但工作很快。", "田中是所有新進員工中最慢的。"], "answerIndex": 0, "explanation": "「～にしては」＝以…來說（超出一般預期）。"}, {"id": "n3_18", "level": "N3", "category": "閱讀理解", "tags": ["短文閱讀", "公告"], "question": "「図書館は来週月曜日から金曜日まで工事のため休館します。本は返却ポストにお返しください。」施工期間如何還書？", "options": ["投進還書箱", "交給館員", "等施工結束再還", "寄到市政府"], "answerIndex": 0, "explanation": "返却ポストにお返しください＝請放進還書箱。"}, {"id": "n3_19", "level": "N3", "category": "近義詞辨析", "tags": ["近義詞", "副詞"], "question": "明日のプレゼンの準備は（　）終わった。", "options": ["ひとまず", "わざわざ", "うっかり", "ぎっしり"], "answerIndex": 0, "explanation": "「ひとまず」表示「暫且、姑且先」。"}, {"id": "n3_20", "level": "N3", "category": "近義詞辨析", "tags": ["近義詞", "副詞"], "question": "電車の中に傘を（　）忘れてしまった。", "options": ["うっかり", "すっかり", "ぎっしり", "はっきり"], "answerIndex": 0, "explanation": "「うっかり」＝一不小心、疏忽。"}], "N2": [{"id": "n2_1", "level": "N2", "category": "漢字讀音", "tags": ["漢字", "讀音"], "question": "「把握」的正確讀音是？", "options": ["はあく", "ばあく", "はやく", "わあく"], "answerIndex": 0, "explanation": "「把握（はあく）」表示徹底掌握、理解。"}, {"id": "n2_2", "level": "N2", "category": "漢字讀音", "tags": ["漢字", "讀音"], "question": "「貢献」的正確讀音是？", "options": ["こうけん", "ごうけん", "こうげん", "きょうけん"], "answerIndex": 0, "explanation": "「貢献（こうけん）」＝貢獻。"}, {"id": "n2_3", "level": "N2", "category": "漢字讀音", "tags": ["漢字", "讀音"], "question": "「妥当」的正確讀音是？", "options": ["だとう", "たとう", "だどう", "たどう"], "answerIndex": 0, "explanation": "「妥当（だとう）」＝妥當、恰當。"}, {"id": "n2_4", "level": "N2", "category": "單字意思", "tags": ["詞彙", "書面語"], "question": "「方針（ほうしん）」的意思是？", "options": ["方針、原則", "方向盤", "方法論", "指南針"], "answerIndex": 0, "explanation": "方針（ほうしん）＝政策、方針。"}, {"id": "n2_5", "level": "N2", "category": "單字意思", "tags": ["詞彙", "副詞"], "question": "「せっかく」的語意最接近？", "options": ["難得、好不容易", "徹底地", "暫且", "故意地"], "answerIndex": 0, "explanation": "せっかく＝好不容易、難得。"}, {"id": "n2_6", "level": "N2", "category": "單字意思", "tags": ["詞彙", "動詞"], "question": "「妨げる（さまたげる）」的意思是？", "options": ["妨礙、阻撓", "協助、支持", "隱瞞、掩蓋", "催促、促進"], "answerIndex": 0, "explanation": "妨げる＝妨礙、阻礙。"}, {"id": "n2_7", "level": "N2", "category": "助詞", "tags": ["複合助詞", "限定"], "question": "このサービスは会員（　）ご利用いただけます。", "options": ["のみ", "さえ", "すら", "ほど"], "answerIndex": 0, "explanation": "「～のみ」＝僅限、只有（書面語）。"}, {"id": "n2_8", "level": "N2", "category": "助詞", "tags": ["複合助詞", "對象"], "question": "経験や年齢（　）、誰でも応募できます。", "options": ["を問わず", "に限って", "に際して", "を通じて"], "answerIndex": 0, "explanation": "「～を問わず」＝不論、不拘。"}, {"id": "n2_9", "level": "N2", "category": "文法", "tags": ["長句理解", "複合文法"], "question": "この計画は費用がかかる（　）、時間が足りない。", "options": ["上に", "だけに", "うちに", "割に"], "answerIndex": 0, "explanation": "「～上に」表示累加（而且、再加上）。"}, {"id": "n2_10", "level": "N2", "category": "文法", "tags": ["複合文法", "契機"], "question": "留学（　）、彼の価値観は大きく変わった。", "options": ["をきっかけに", "をもとに", "をはじめ", "につれて"], "answerIndex": 0, "explanation": "「～をきっかけに」＝以…為契機。"}, {"id": "n2_11", "level": "N2", "category": "文法", "tags": ["複合文法", "時間"], "question": "新しいプロジェクトを開始する（　）、注意事項を説明します。", "options": ["にあたって", "にかけて", "にわたって", "に沿って"], "answerIndex": 0, "explanation": "「～にあたって」＝在…之際（正式場合）。"}, {"id": "n2_12", "level": "N2", "category": "動詞變化", "tags": ["動詞變化", "傾向"], "question": "最近は外食が増え、野菜が不足し（　）。", "options": ["がちだ", "ぬく", "きる", "かねる"], "answerIndex": 0, "explanation": "「～がちだ」＝容易（有負面）傾向。"}, {"id": "n2_13", "level": "N2", "category": "動詞變化", "tags": ["動詞變化", "徹底"], "question": "準備したおかげで、長時間の発表を無事にやり（　）。", "options": ["ぬいた", "がけた", "そびれた", "かねた"], "answerIndex": 0, "explanation": "「～ぬく」＝堅持到底完成某事。"}, {"id": "n2_14", "level": "N2", "category": "情境對話", "tags": ["職場日語", "婉拒"], "question": "在商務場合想委婉拒絕對方要求，哪句最得體？", "options": ["あいにくその日は予定がございまして、対応しかねます。", "その日は無理です。", "忙しいのでできません。", "やりたくありません。"], "answerIndex": 0, "explanation": "「～しかねます」＝難以…（委婉拒絕）。"}, {"id": "n2_15", "level": "N2", "category": "情境對話", "tags": ["職場日語", "謝罪"], "question": "回覆客戶客訴時，最正式的致歉說法是？", "options": ["多大なるご迷惑をおかけし、深くお詫び申し上げます。", "本当にごめんなさい。", "悪かったです。", "すみませんでした。"], "answerIndex": 0, "explanation": "「深くお詫び申し上げます」是商務正式致歉語。"}, {"id": "n2_16", "level": "N2", "category": "日文翻譯", "tags": ["翻譯", "逆接"], "question": "「予算が限られているとはいえ、品質を落とすわけにはいかない。」意思是？", "options": ["話雖說預算有限，但絕不能降低品質。", "既然預算有限，降低品質也是沒辦法的。", "只要預算充足，品質就一定會提升。", "因為預算不足，不得不取消計畫。"], "answerIndex": 0, "explanation": "「～とはいえ」＝話雖如此；「～わけにはいかない」＝不能（基於立場）。"}, {"id": "n2_17", "level": "N2", "category": "日文翻譯", "tags": ["翻譯", "必然"], "question": "「準備不足だっただけに、失敗した時のショックが大きかった。」意思是？", "options": ["正因為準備不足，失敗時的打擊特別大。", "雖然準備不足，但沒有受到打擊。", "因為準備充足，所以沒有失敗。", "就算準備不足，也能接受失敗。"], "answerIndex": 0, "explanation": "「～だけに」＝正因為…（所以更…）。"}, {"id": "n2_18", "level": "N2", "category": "閱讀理解", "tags": ["短文閱讀", "新聞"], "question": "「リモートワークが普及した反面、社員同士の雑談が減り、新たなアイデアが生まれにくくなったという指摘もある。」文章指出遠端工作的缺點是？", "options": ["雜談減少，較難產生新點子", "通勤時間變長", "薪資大幅下降", "工作效率完全歸零"], "answerIndex": 0, "explanation": "「～反面」帶出對立面／缺點。"}, {"id": "n2_19", "level": "N2", "category": "近義詞辨析", "tags": ["擬聲擬態", "副詞"], "question": "電車の中が通勤客で（　）混んでいた。", "options": ["ぎっしり", "あっさり", "うっかり", "そっくり"], "answerIndex": 0, "explanation": "「ぎっしり」表示擠得滿滿當當。"}, {"id": "n2_20", "level": "N2", "category": "近義詞辨析", "tags": ["複合文法", "近義辨析"], "question": "彼の説明は専門的（　）、初心者には分かりにくい。", "options": ["すぎて", "ぬいて", "きって", "がちで"], "answerIndex": 0, "explanation": "「～すぎる」表示過度（太過專業）。"}], "N1": [{"id": "n1_1", "level": "N1", "category": "漢字讀音", "tags": ["漢字", "難讀"], "question": "「妥協」的正確讀音是？", "options": ["だきょう", "たきょう", "だぎょう", "だごう"], "answerIndex": 0, "explanation": "「妥協（だきょう）」＝妥協、折衷。"}, {"id": "n1_2", "level": "N1", "category": "漢字讀音", "tags": ["漢字", "難讀"], "question": "「把握」之外，「網羅」的正確讀音是？", "options": ["もうら", "ぼうら", "あみら", "もうろ"], "answerIndex": 0, "explanation": "「網羅（もうら）」＝全面涵蓋、搜羅。"}, {"id": "n1_3", "level": "N1", "category": "漢字讀音", "tags": ["漢字", "難讀"], "question": "「示唆」的正確讀音是？", "options": ["しさ", "じさ", "しさく", "しいさ"], "answerIndex": 0, "explanation": "「示唆（しさ）」＝暗示、提示。"}, {"id": "n1_4", "level": "N1", "category": "單字意思", "tags": ["書面語", "高階詞彙"], "question": "「懸念（けねん）」最適合用來描述哪種情境？", "options": ["對未來結果感到擔憂不安", "對過去的成就感到自豪", "徹底解決了所有問題", "毫不猶豫地作出決定"], "answerIndex": 0, "explanation": "「懸念」指掛念、擔憂。"}, {"id": "n1_5", "level": "N1", "category": "單字意思", "tags": ["書面語", "動詞"], "question": "「覆す（くつがえす）」的意思是？", "options": ["推翻、顛覆（定論/判決）", "重新確認", "默默接受", "延後執行"], "answerIndex": 0, "explanation": "覆す＝推翻、顛覆。"}, {"id": "n1_6", "level": "N1", "category": "單字意思", "tags": ["書面語", "形容動詞"], "question": "「顕著（けんちょ）」的意思是？", "options": ["顯著的、明顯的", "謙虛的", "模糊的", "謹慎的"], "answerIndex": 0, "explanation": "顕著（けんちょ）＝顯著、突出。"}, {"id": "n1_7", "level": "N1", "category": "助詞", "tags": ["高階文法", "起點"], "question": "その事件（　）、彼の態度は一変した。", "options": ["を皮切りに", "を境に", "をよそに", "をものともせず"], "answerIndex": 1, "explanation": "「～を境に」表示以某事件為分界點，前後發生變化。"}, {"id": "n1_8", "level": "N1", "category": "助詞", "tags": ["高階文法", "無視"], "question": "周囲の反対（　）、彼は単独で計画を進めた。", "options": ["をよそに", "を皮切りに", "をめぐって", "をふまえて"], "answerIndex": 0, "explanation": "「～をよそに」＝不顧、置…於度外。"}, {"id": "n1_9", "level": "N1", "category": "文法", "tags": ["高階文法", "強調否定"], "question": "こんな失敗をするとは、プロのやる（　）ことだ。", "options": ["まじき", "べからず", "ともあろう", "ずくめの"], "answerIndex": 0, "explanation": "「～まじき」表示「不該、絕不能（做某事）」。"}, {"id": "n1_10", "level": "N1", "category": "文法", "tags": ["慣用句", "高階詞彙"], "question": "この問題は一筋縄では（　）。", "options": ["いかない", "ならない", "すまない", "きかない"], "answerIndex": 0, "explanation": "「一筋縄ではいかない」表示不容易對付。"}, {"id": "n1_11", "level": "N1", "category": "文法", "tags": ["高階文法", "感嘆"], "question": "その美しい光景には、言葉では言い表せない（　）ものがある。", "options": ["ほどの", "ばかりの", "かぎりの", "ごときの"], "answerIndex": 0, "explanation": "「～ほどのものがある」表示程度高到令人難以言喻。"}, {"id": "n1_12", "level": "N1", "category": "動詞變化", "tags": ["文語殘留", "否定"], "question": "「あきらめる（放棄）」在高階書面否定中表示「絕不放棄」常寫作？", "options": ["あきらめまい", "あきらめずんば", "あきらめたり", "あきらめかし"], "answerIndex": 0, "explanation": "「～まい」表示強烈的否定意志（絕不…）。"}, {"id": "n1_13", "level": "N1", "category": "動詞變化", "tags": ["高階文法", "接尾"], "question": "この条例の解釈は、担当者によって異なり（　）。", "options": ["うる", "べし", "たる", "なき"], "answerIndex": 0, "explanation": "「～うる（得る）」＝有可能…。"}, {"id": "n1_14", "level": "N1", "category": "情境對話", "tags": ["正式演說", "敬語"], "question": "在正式場合表示「深感榮幸」最地道的說法是？", "options": ["身に余る光栄に存じます。", "とても嬉しいです。", "光栄だと思っています。", "最高にハッピーです。"], "answerIndex": 0, "explanation": "「身に余る光栄に存じます」為極高禮貌的書面／演說用語。"}, {"id": "n1_15", "level": "N1", "category": "情境對話", "tags": ["商務交渉", "謙遜"], "question": "謙虛表示自己意見「謹供參考」可說？", "options": ["あくまで私見にすぎませんが、ご参考までに。", "絶対これが正しいです。", "私の言う通りにどうぞ。", "参考にしなくてもいいです。"], "answerIndex": 0, "explanation": "「私見にすぎません」＝不過是個人淺見。"}, {"id": "n1_16", "level": "N1", "category": "日文翻譯", "tags": ["高階文法", "書面語"], "question": "「彼の努力は実を結ぶに至った。」意思是？", "options": ["他的努力終於結出了果實（獲得成功）。", "他的努力全部白費了。", "他決定放棄繼續努力。", "他仍在等待努力的結果。"], "answerIndex": 0, "explanation": "「実を結ぶ」＝獲得成果；「～に至った」＝達到了…的結果。"}, {"id": "n1_17", "level": "N1", "category": "日文翻譯", "tags": ["高階文法", "否定強調"], "question": "「彼女に非がないわけでもない。」的意思是？", "options": ["她也並非完全沒有錯。", "她完全沒有錯。", "全部都是她的錯。", "與她毫無關係。"], "answerIndex": 0, "explanation": "「～ないわけでもない」為雙重否定，表示「也並非不…」。"}, {"id": "n1_18", "level": "N1", "category": "閱讀理解", "tags": ["短文閱讀", "評論"], "question": "「制度の形骸化を招かないためには、定期的な見直しが不可欠である。」這句話強調什麼？", "options": ["為避免制度流於形式，必須定期檢討", "制度一旦訂定就絕不能修改", "應該廢除所有現有制度", "定期檢討會導致制度無效"], "answerIndex": 0, "explanation": "形骸化＝流於形式、失去實質；不可欠＝不可或缺。"}, {"id": "n1_19", "level": "N1", "category": "近義詞辨析", "tags": ["近義詞", "動詞"], "question": "問題の本質を（　）必要がある。", "options": ["見極める", "見過ごす", "見送る", "見合わせる"], "answerIndex": 0, "explanation": "「見極める」＝徹底看清、明察本質。"}, {"id": "n1_20", "level": "N1", "category": "近義詞辨析", "tags": ["近義詞", "形容詞"], "question": "彼の主張には論理的な根拠が（　）。", "options": ["乏しい", "逞しい", "喧しい", "芳しい"], "answerIndex": 0, "explanation": "「乏しい（とぼしい）」＝缺乏、貧乏。"}]};
+const QUESTION_BANK = {
+  N5: (typeof n5Questions !== "undefined" && n5Questions.length) ? n5Questions : FALLBACK_BANK.N5,
+  N4: (typeof n4Questions !== "undefined" && n4Questions.length) ? n4Questions : FALLBACK_BANK.N4,
+  N3: (typeof n3Questions !== "undefined" && n3Questions.length) ? n3Questions : FALLBACK_BANK.N3,
+  N2: (typeof n2Questions !== "undefined" && n2Questions.length) ? n2Questions : FALLBACK_BANK.N2,
+  N1: (typeof n1Questions !== "undefined" && n1Questions.length) ? n1Questions : FALLBACK_BANK.N1
+};
+
+
+
+// ── 工具函式：當地日期、週期鍵、Fisher-Yates 洗牌 ──
+function localDateStr(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+function getWeekKey(date = new Date()) {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const day = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - day + 3);
+  const firstThu = new Date(d.getFullYear(), 0, 4);
+  const week = 1 + Math.round(((d - firstThu) / 86400000 - 3 + ((firstThu.getDay() + 6) % 7)) / 7);
+  return `${d.getFullYear()}-W${String(week).padStart(2, "0")}`;
+}
+function getMonthKey(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+function shuffleArray(list) {
+  const arr = list.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ── 為內建題庫補齊難度星級與完整解析欄位（零外部依賴也能直接體驗 V6） ──
+function enrichQuestion(q) {
+  if (q._enriched) return q;
+  const lvlDiff = { N5: 1, N4: 2, N3: 3, N2: 4, N1: 5 }[q.level] || 2;
+  let diff = q.difficulty || lvlDiff;
+  if (q.category === "閱讀理解" || q.category === "近義詞辨析") diff = Math.min(5, diff + 1);
+  if (q.category === "單字意思" && lvlDiff <= 2) diff = Math.max(1, diff - 0);
+
+  const ans = q.options[q.answerIndex];
+  const reading = q.reading || (q.category === "漢字讀音" ? ans : "");
+  const meaningZh = q.meaningZh || (q.explanation || "").split("＝")[1]?.replace(/。.*$/, "") || "請參考下方解析說明";
+  const grammarRule = q.grammarRule || (q.tags ? q.tags.join(" / ") : q.category);
+  const similarCompare = q.similarCompare || (
+    q.question.includes("ように") ? "「～ように」接非意志動詞/否定形表狀態目標；「～ために」接意志動詞表行動目的。" :
+    q.question.includes("で") || q.question.includes("に") ? "「で」表示動作發生地點或手段；「に」表示存在地點、目的地或動作對象。" :
+    q.question.includes("おかげで") ? "「～のおかげで」表示好結果的原因（多虧）；「～せいで」表示壞結果的原因（都怪）。" :
+    q.question.includes("せいで") ? "「～せいで」表示負面結果原因；「～のおかげで」則用於正面感謝。" :
+    "注意題幹的詞性、接續形與前後文語氣差異。"
+  );
+  const wrongReasons = q.wrongReasons || "干擾選項多為讀音相近、接續詞性不合，或語氣正式度不符的常見陷阱。";
+  const example = q.example || q.question.replace("（　）", ans);
+  const exampleZh = q.exampleZh || "（本題示範句已自動填入正確答案）";
+
+  return {
+    ...q,
+    difficulty: Math.min(5, Math.max(1, diff)),
+    reading, meaningZh, grammarRule, similarCompare, wrongReasons, example, exampleZh,
+    _enriched: true
+  };
+}
+
+Object.keys(QUESTION_BANK).forEach(lvl => {
+  QUESTION_BANK[lvl] = (QUESTION_BANK[lvl] || []).map(enrichQuestion);
+});
+
+// ── 世界地圖（加入解鎖條件與 BOSS 階段/弱點機制） ──
+const WORLD_MAPS = {
+  N5: [
+    { id: "n5_village", name: "新手村", npc: "村長", dialog: "歡迎來到日語大陸！先從基礎單字與問候語開始吧。", rewardGold: 40, isBoss: false },
+    { id: "n5_meadow", name: "微風草原", npc: "旅行商人", dialog: "聽說史萊姆王最怕「助詞」與「動詞變化」，答對弱點題有雙倍傷害！", rewardGold: 50, isBoss: false, reqNpc: "n5_village" },
+    { id: "n5_cave", name: "史萊姆洞窟", bossId: "boss_slime", bossName: "史萊姆王", bossHp: 120, isBoss: true, weakCat: "助詞", reqNpc: "n5_meadow", desc: "弱點為「助詞」，半血時會開啟護盾。" }
+  ],
+  N4: [
+    { id: "n4_forest", name: "櫻花森林", npc: "守林精靈", dialog: "這裡充滿了自動詞與他動詞的迷霧，請小心前進。", rewardGold: 60, isBoss: false, reqBoss: "boss_slime" },
+    { id: "n4_elf", name: "妖精村", bossId: "boss_sakura", bossName: "櫻花精靈", bossHp: 160, isBoss: true, weakCat: "動詞變化", reqNpc: "n4_forest", desc: "弱點為「動詞變化」，二階段需要連對 2 題破盾。" }
+  ],
+  N3: [
+    { id: "n3_lake", name: "結晶湖", npc: "湖畔學者", dialog: "想通過結晶湖，敬語與複合文法缺一不可。", rewardGold: 80, isBoss: false, reqBoss: "boss_sakura" },
+    { id: "n3_ruins", name: "古龍遺跡", bossId: "boss_crystal", bossName: "結晶古龍", bossHp: 210, isBoss: true, weakCat: "文法", reqNpc: "n3_lake", desc: "弱點為「文法」，危險值滿格會發動龍息。" }
+  ],
+  N2: [
+    { id: "n2_castle", name: "暗影城堡", npc: "流亡騎士", dialog: "商務日語與長句閱讀是你最強的武器。", rewardGold: 100, isBoss: false, reqBoss: "boss_crystal" },
+    { id: "n2_dungeon", name: "地下迷宮", bossId: "boss_shadow", bossName: "暗影騎士", bossHp: 260, isBoss: true, weakCat: "漢字讀音", reqNpc: "n2_castle", desc: "弱點為「漢字讀音」，善用漢字之眼減少失誤傷害。" }
+  ],
+  N1: [
+    { id: "n1_temple", name: "魔王神殿", npc: "大賢者", dialog: "最後的試煉就在眼前，展現你的高階語感吧！", rewardGold: 150, isBoss: false, reqBoss: "boss_shadow" },
+    { id: "n1_final", name: "最終試煉", bossId: "boss_demon", bossName: "語法魔王", bossHp: 320, isBoss: true, weakCat: "文法", reqNpc: "n1_temple", desc: "多階段最終魔王：護盾破除、弱點雙倍與高危重擊。" }
+  ]
+};
+
+const PETS = [
+  { id: "fox", name: "小狐狸", evoName: "火焰狐狸", skill: "排除 1 個錯誤選項", evoSkill: "排除 2 個錯誤選項", reqQ: 20, reqStone: 2 },
+  { id: "owl", name: "智慧貓頭鷹", evoName: "星空賢者", skill: "經驗值 +25%", evoSkill: "經驗值 +45%", reqQ: 20, reqStone: 2 },
+  { id: "cat", name: "雷電貓", evoName: "雷霆神獸", skill: "連擊≥3 傷害+30%", evoSkill: "連擊≥2 傷害+50%", reqQ: 30, reqStone: 3 },
+  { id: "turtle", name: "星盾龜", evoName: "聖盾玄龜", skill: "抵消 1 次扣血", evoSkill: "抵消 2 次扣血", reqQ: 30, reqStone: 3 }
+];
+
+const RARITY_LABELS = { common: "普通", rare: "稀有", epic: "史詩", legendary: "傳說" };
+const EQUIPMENT_POOL = [
+  { id: "w_wood", slot: "weapon", name: "木製辭典劍", rarity: "common", atk: 8, hp: 0, set: null, special: "基礎武器" },
+  { id: "w_grammar", slot: "weapon", name: "文法之書", rarity: "epic", atk: 18, hp: 0, set: "grammar_master", effect: "grammar_exp", special: "文法題答對額外 +25% EXP" },
+  { id: "a_grammar", slot: "armor", name: "文法大師長袍", rarity: "epic", atk: 0, hp: 40, set: "grammar_master", special: "套裝核心防具" },
+  { id: "a_cloak", slot: "armor", name: "勇者披風", rarity: "rare", atk: 4, hp: 32, set: null, effect: "boss_first_miss_guard", special: "BOSS 戰第一次答錯不扣血" },
+  { id: "r_eye", slot: "accessory", name: "漢字之眼", rarity: "rare", atk: 6, hp: 14, set: null, effect: "kanji_guard", special: "漢字讀音題答錯傷害減半" },
+  { id: "r_mem", slot: "accessory", name: "記憶護符", rarity: "rare", atk: 4, hp: 20, set: null, effect: "srs_bonus", special: "錯題複習熟練度額外 +10" },
+  { id: "r_gold", slot: "accessory", name: "財寶戒指", rarity: "epic", atk: 5, hp: 15, set: null, effect: "gold_bonus", special: "結算金幣獎勵 +35%" },
+  { id: "r_boss", slot: "accessory", name: "魔王的語法徽章", rarity: "legendary", atk: 15, hp: 35, set: null, effect: "grammar_exp", special: "高階 ATK/HP + 文法 EXP 強化" }
+];
+
+const MISTAKE_REASONS = {
+  vocab: "單字不熟",
+  kanji: "漢字讀音錯誤",
+  particle: "助詞混淆",
+  grammar: "文法接續錯誤",
+  misread: "看錯題目"
+};
+
+const ACHIEVEMENTS = [
+  { id: "first_adv", name: "初出茅廬", title: "見習冒險者", desc: "完成第一次冒險", cond: s => s.stats.adventureCompleted >= 1 },
+  { id: "vocab_100", name: "單字收藏家", title: "單字獵人", desc: "累積作答 100 題", cond: s => s.stats.totalAnswered >= 100 },
+  { id: "grammar_100", name: "文法專家", title: "文法達人", desc: "答對 100 道文法題", cond: s => (s.categoryStats["文法"]?.correct || 0) >= 100 },
+  { id: "boss_10", name: "百戰勇者", title: "百戰屠龍者", desc: "擊敗 10 隻 BOSS", cond: s => s.stats.bossDefeatedCount >= 10 },
+  { id: "srs_50", name: "錯題終結者", title: "記憶大師", desc: "熟練 50 道錯題", cond: s => countMastered(s) >= 50 },
+  { id: "n5_grad", name: "N5 畢業生", title: "N5 先鋒", desc: "擊敗 N5 史萊姆王", cond: s => s.progress.defeatedBossIds.includes("boss_slime") },
+  { id: "n1_master", name: "日文大師", title: "日文傳說大師", desc: "擊敗 N1 語法魔王", cond: s => s.progress.defeatedBossIds.includes("boss_demon") }
+];
+
+function emptyLevelMap(fn) { return { N5: fn(), N4: fn(), N3: fn(), N2: fn(), N1: fn() }; }
+
+const DEFAULT_SAVE = () => ({
+  version: 6,
+  activeLevel: "N5",
+  activeTitle: "新手旅人",
+  prefs: { difficulty: "auto", fontSize: "md", theme: "dark" },
+  player: { level: 1, exp: 0, gold: 120, stones: 2, baseMaxHp: 100, baseAtk: 24, activePet: "fox", evolvedPets: [] },
+  stats: { totalAnswered: 0, totalCorrect: 0, maxCombo: 0, bossDefeatedCount: 0, adventureCompleted: 0 },
+  levelStats: emptyLevelMap(() => ({ answered: 0, correct: 0 })),
+  categoryStats: {},
+  reasonStats: { vocab: 0, kanji: 0, particle: 0, grammar: 0, misread: 0 },
+  srs: {},
+  weaknessByLevel: emptyLevelMap(() => ({})),
+  seenQuestions: [],
+  inventory: [
+    { ...EQUIPMENT_POOL[0], uid: "eq_1", enhance: 0 },
+    { ...EQUIPMENT_POOL[1], uid: "eq_2", enhance: 0 },
+    { ...EQUIPMENT_POOL[3], uid: "eq_3", enhance: 0 },
+    { ...EQUIPMENT_POOL[4], uid: "eq_4", enhance: 0 }
+  ],
+  equipment: { weapon: null, armor: null, accessory: null },
+  codex: ["w_wood", "w_grammar", "a_cloak", "r_eye"],
+  progress: { defeatedBossIds: [], claimedNpcs: [] },
+  daily: { date: localDateStr(), loginClaimed: false, streak: 1, lastLogin: localDateStr(), correctCount: 0, reviewCount: 0, studySeconds: 0, adventureComplete: 0 },
+  weekly: { weekKey: getWeekKey(), answered: 0, n3PlusCorrect: 0, bossKills: 0, studySeconds: 0 },
+  monthly: { monthKey: getMonthKey(), examsCompleted: 0, reviewsDone: 0 },
+  achievements: []
+});
+
+function migrateAndValidateSave(rawObj) {
+  const base = DEFAULT_SAVE();
+  if (!rawObj || typeof rawObj !== "object") return { ok: false, data: base, reason: "非有效 JSON 物件" };
+  const merged = {
+    ...base,
+    ...rawObj,
+    prefs: { ...base.prefs, ...(rawObj.prefs || {}) },
+    player: { ...base.player, ...(rawObj.player || {}) },
+    stats: { ...base.stats, ...(rawObj.stats || {}) },
+    reasonStats: { ...base.reasonStats, ...(rawObj.reasonStats || {}) },
+    equipment: { ...base.equipment, ...(rawObj.equipment || {}) },
+    progress: { ...base.progress, ...(rawObj.progress || {}) },
+    daily: { ...base.daily, ...(rawObj.daily || {}) },
+    weekly: { ...base.weekly, ...(rawObj.weekly || {}) },
+    monthly: { ...base.monthly, ...(rawObj.monthly || {}) },
+    srs: (rawObj.srs && typeof rawObj.srs === "object") ? rawObj.srs : {},
+    seenQuestions: Array.isArray(rawObj.seenQuestions) ? rawObj.seenQuestions : []
+  };
+  if (!LEVELS.includes(merged.activeLevel)) merged.activeLevel = "N5";
+  merged.player.level = Math.max(1, Number(merged.player.level) || 1);
+  merged.player.gold = Math.max(0, Number(merged.player.gold) || 0);
+  merged.player.stones = Math.max(0, Number(merged.player.stones) || 0);
+  merged.inventory = Array.isArray(merged.inventory) ? merged.inventory.filter(x => x && x.slot && x.name) : base.inventory;
+  merged.version = 6;
+  return { ok: true, data: merged };
+}
+
+let state = loadGame();
+let session = null;
+let lastMistakeQId = null;
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem("jp_rpg_save_v6") || localStorage.getItem("jp_rpg_save_v5");
+    if (raw) {
+      const res = migrateAndValidateSave(JSON.parse(raw));
+      if (res.ok) return res.data;
+    }
+  } catch (e) {}
+  return DEFAULT_SAVE();
+}
+function saveGame() {
+  localStorage.setItem("jp_rpg_save_v6", JSON.stringify(state));
+  renderHeader();
+}
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.style.display = "none", 2600);
+}
+
+// ── 主題與字級與難度 ──
+function applyPrefs() {
+  document.body.classList.toggle("theme-light", state.prefs.theme === "light");
+  document.body.classList.remove("font-sm", "font-md", "font-lg");
+  document.body.classList.add("font-" + (state.prefs.fontSize || "md"));
+  const themeBtn = document.getElementById("ui-theme-btn");
+  if (themeBtn) themeBtn.textContent = state.prefs.theme === "light" ? "🌙 深色" : "☀ 淺色";
+  const diffSel = document.getElementById("ui-diff-select");
+  if (diffSel) diffSel.value = state.prefs.difficulty || "auto";
+}
+function toggleTheme() {
+  state.prefs.theme = state.prefs.theme === "light" ? "dark" : "light";
+  applyPrefs(); saveGame();
+}
+function cycleFontSize() {
+  const order = ["sm", "md", "lg"];
+  const idx = (order.indexOf(state.prefs.fontSize || "md") + 1) % order.length;
+  state.prefs.fontSize = order[idx];
+  applyPrefs(); saveGame();
+  showToast("字體大小已切換");
+}
+function setDifficultyMode(val) {
+  state.prefs.difficulty = val;
+  saveGame();
+  showToast("難度模式：" + val);
+}
+
+// ── 週期重置（台灣當地時間） ──
+function checkPeriodResets() {
+  const today = localDateStr();
+  if (state.daily.date !== today) {
+    const yesterday = localDateStr(new Date(Date.now() - 86400000));
+    state.daily.streak = (state.daily.lastLogin === yesterday) ? (state.daily.streak + 1) : 1;
+    state.daily.date = today;
+    state.daily.lastLogin = today;
+    state.daily.loginClaimed = false;
+    state.daily.correctCount = 0;
+    state.daily.reviewCount = 0;
+    state.daily.studySeconds = 0;
+    state.daily.adventureComplete = 0;
+    saveGame();
+    showToast(`🌅 新的一天！每日任務已重置（連登 ${state.daily.streak} 天）`);
+  }
+  const wk = getWeekKey();
+  if (state.weekly.weekKey !== wk) {
+    state.weekly = { weekKey: wk, answered: 0, n3PlusCorrect: 0, bossKills: 0, studySeconds: 0 };
+    saveGame();
+  }
+  const mk = getMonthKey();
+  if (state.monthly.monthKey !== mk) {
+    state.monthly = { monthKey: mk, examsCompleted: 0, reviewsDone: 0 };
+    saveGame();
+  }
+}
+
+// ── 僅在活躍作答且頁面可見時累計學習時間 ──
+setInterval(() => {
+  if (session && document.visibilityState === "visible") {
+    state.daily.studySeconds = (state.daily.studySeconds || 0) + 1;
+    state.weekly.studySeconds = (state.weekly.studySeconds || 0) + 1;
+    if (state.daily.studySeconds % 20 === 0) saveGame();
+  }
+}, 1000);
+
+// ── 裝備特殊效果檢查 ──
+function hasEquipEffect(eff) {
+  return ["weapon", "armor", "accessory"].some(s => state.equipment[s]?.effect === eff);
+}
+function getGrammarSetCount() {
+  let c = 0;
+  ["weapon", "armor", "accessory"].forEach(s => { if (state.equipment[s]?.set === "grammar_master") c++; });
+  return c;
+}
+function getPlayerStats() {
+  let maxHp = state.player.baseMaxHp + (state.player.level - 1) * 10;
+  let atk = state.player.baseAtk + (state.player.level - 1) * 3;
+  ["weapon", "armor", "accessory"].forEach(s => {
+    const eq = state.equipment[s];
+    if (eq) {
+      const mult = 1 + (eq.enhance || 0) * 0.15;
+      maxHp += Math.round((eq.hp || 0) * mult);
+      atk += Math.round((eq.atk || 0) * mult);
+    }
+  });
+  return { maxHp, atk };
+}
+function getPetInfo(id = state.player.activePet) {
+  const p = PETS.find(x => x.id === id) || PETS[0];
+  const evolved = state.player.evolvedPets.includes(p.id);
+  return { ...p, evolved, displayName: evolved ? p.evoName : p.name, displaySkill: evolved ? p.evoSkill : p.skill };
+}
+function gainRewards(exp, gold, stones = 0, isGrammar = false) {
+  const pet = getPetInfo();
+  if (pet.id === "owl") exp = Math.round(exp * (pet.evolved ? 1.45 : 1.25));
+  if (isGrammar && (getGrammarSetCount() >= 2 || hasEquipEffect("grammar_exp"))) exp = Math.round(exp * 1.25);
+  if (hasEquipEffect("gold_bonus")) gold = Math.round(gold * 1.35);
+  state.player.exp += exp;
+  state.player.gold += gold;
+  state.player.stones += stones;
+  while (state.player.exp >= state.player.level * 100) {
+    state.player.exp -= state.player.level * 100;
+    state.player.level += 1;
+    showToast(`🎉 升級了！現在 Lv.${state.player.level}`);
+  }
+  saveGame();
+}
+
+// ── SRS 熟練度與錯題原因分類 ──
+function countMastered(s = state) {
+  return Object.values(s.srs).filter(x => x.mastery >= 100).length;
+}
+function getDueQuestions(lvl = null) {
+  const now = Date.now();
+  const all = lvl ? (QUESTION_BANK[lvl] || []) : LEVELS.flatMap(l => QUESTION_BANK[l] || []);
+  return all.filter(q => state.srs[q.id] && state.srs[q.id].mastery < 100 && state.srs[q.id].nextReviewAt <= now);
+}
+function classifyMistakeReason(q) {
+  const cat = q.category || "";
+  if (cat.includes("助詞")) return "particle";
+  if (cat.includes("漢字") || cat.includes("讀音")) return "kanji";
+  if (cat.includes("文法") || cat.includes("動詞")) return "grammar";
+  if (cat.includes("閱讀")) return "misread";
+  return "vocab";
+}
+function updateSRS(q, isCorrect) {
+  const now = Date.now();
+  let rec = state.srs[q.id] || { reps: 0, lapses: 0, mastery: 0, nextReviewAt: now, reason: classifyMistakeReason(q) };
+  if (!isCorrect) {
+    rec.lapses = (rec.lapses || 0) + 1;
+    rec.reps = 0;
+    rec.reason = classifyMistakeReason(q);
+    rec.mastery = Math.max(0, (rec.mastery || 0) - 15);
+    rec.nextReviewAt = now;
+    state.reasonStats[rec.reason] = (state.reasonStats[rec.reason] || 0) + 1;
+  } else {
+    rec.reps = (rec.reps || 0) + 1;
+    const days = [1, 3, 7, 14, 30][Math.min(rec.reps - 1, 4)];
+    const bonus = hasEquipEffect("srs_bonus") ? 10 : 0;
+    rec.mastery = Math.min(100, (rec.mastery || 0) + 20 + bonus);
+    rec.nextReviewAt = now + days * 86400000;
+  }
+  state.srs[q.id] = rec;
+}
+function setMistakeReason(reasonKey) {
+  if (!lastMistakeQId || !state.srs[lastMistakeQId]) return;
+  const old = state.srs[lastMistakeQId].reason;
+  if (old && old !== reasonKey) {
+    state.reasonStats[old] = Math.max(0, (state.reasonStats[old] || 1) - 1);
+    state.reasonStats[reasonKey] = (state.reasonStats[reasonKey] || 0) + 1;
+  }
+  state.srs[lastMistakeQId].reason = reasonKey;
+  document.querySelectorAll(".reason-btn").forEach(b => b.classList.toggle("active", b.dataset.r === reasonKey));
+  saveGame();
+  showToast("已標記錯題原因：" + MISTAKE_REASONS[reasonKey]);
+}
+
+function recordAnswer(q, isCorrect) {
+  const lvl = q.level || state.activeLevel;
+  state.stats.totalAnswered += 1;
+  state.weekly.answered = (state.weekly.answered || 0) + 1;
+  if (!state.seenQuestions.includes(q.id)) state.seenQuestions.push(q.id);
+
+  if (isCorrect) {
+    state.stats.totalCorrect += 1;
+    state.daily.correctCount += 1;
+    if (["N3", "N2", "N1"].includes(lvl)) state.weekly.n3PlusCorrect = (state.weekly.n3PlusCorrect || 0) + 1;
+  }
+  if (session?.mode === "due") {
+    state.daily.reviewCount += 1;
+    state.monthly.reviewsDone = (state.monthly.reviewsDone || 0) + 1;
+  }
+
+  state.levelStats[lvl].answered += 1;
+  if (isCorrect) state.levelStats[lvl].correct += 1;
+  if (!state.categoryStats[q.category]) state.categoryStats[q.category] = { correct: 0, wrong: 0 };
+  if (isCorrect) state.categoryStats[q.category].correct += 1;
+  else state.categoryStats[q.category].wrong += 1;
+
+  const wMap = state.weaknessByLevel[lvl];
+  (q.tags || []).forEach(t => {
+    if (!wMap[t]) wMap[t] = { correct: 0, wrong: 0 };
+    if (isCorrect) wMap[t].correct += 1;
+    else wMap[t].wrong += 1;
+  });
+
+  if (!isCorrect || state.srs[q.id]) updateSRS(q, isCorrect);
+  checkAchievements();
+}
+
+function checkAchievements() {
+  ACHIEVEMENTS.forEach(a => {
+    if (a.cond(state) && !state.achievements.includes(a.id)) {
+      state.achievements.push(a.id);
+      showToast(`🏆 解鎖成就：${a.name}（稱號「${a.title}」）`);
+    }
+  });
+}
+
+// ── UI 切換與渲染 ──
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    renderAll();
+  });
+});
+
+function setActiveLevel(lvl) {
+  if (session) return showToast("戰鬥中無法切換程度！");
+  state.activeLevel = lvl;
+  saveGame(); renderAll();
+}
+
+function renderHeader() {
+  const { maxHp } = getPlayerStats();
+  const lvl = state.activeLevel;
+  document.getElementById("ui-active-title").textContent = state.activeTitle;
+  document.getElementById("ui-level").textContent = state.player.level;
+  document.getElementById("ui-exp").textContent = `${state.player.exp}/${state.player.level * 100}`;
+  document.getElementById("ui-gold").textContent = state.player.gold;
+  document.getElementById("ui-stones").textContent = state.player.stones;
+  document.getElementById("ui-maxhp").textContent = maxHp;
+  document.getElementById("ui-pet").textContent = getPetInfo().displayName;
+  document.getElementById("ui-bank-count").textContent = (QUESTION_BANK[lvl] || []).length;
+  document.getElementById("ui-streak").textContent = state.daily.streak;
+  document.getElementById("ui-due-count").textContent = getDueQuestions().length;
+  document.querySelectorAll(".lvl-btn").forEach(b => b.classList.toggle("active", b.dataset.lvl === lvl));
+  document.querySelectorAll(".ui-cur-lvl").forEach(el => el.textContent = lvl);
+}
+
+let activeNpcNode = null;
+function isNodeUnlocked(n) {
+  if (n.reqNpc && !state.progress.claimedNpcs.includes(n.reqNpc)) return false;
+  if (n.reqBoss && !state.progress.defeatedBossIds.includes(n.reqBoss)) return false;
+  return true;
+}
+function renderWorldMap() {
+  const nodes = WORLD_MAPS[state.activeLevel] || [];
+  document.getElementById("story-map-container").innerHTML = nodes.map(n => {
+    const cleared = n.isBoss ? state.progress.defeatedBossIds.includes(n.bossId) : state.progress.claimedNpcs.includes(n.id);
+    const unlocked = isNodeUnlocked(n) || cleared;
+    return `<div class="map-node ${cleared ? 'cleared' : (unlocked ? '' : 'locked')}">
+      <h3>${n.isBoss ? '👑' : '📍'} ${n.name}</h3>
+      <p class="muted">${n.isBoss ? `BOSS：${n.bossName} (HP ${n.bossHp})｜弱點：${n.weakCat}` : `NPC：${n.npc}`}</p>
+      ${n.desc ? `<p class="muted" style="font-size:0.78rem;margin-top:4px;">${n.desc}</p>` : ''}
+      <div class="mt">
+        ${!unlocked ? `<span class="tag">🔒 需先完成前置據點</span>` : (n.isBoss
+          ? `<button class="btn" onclick="startBossBattle('${n.bossId}','${n.bossName}',${n.bossHp},'${n.weakCat}')">${cleared ? '再次挑戰' : '挑戰 BOSS'}</button>`
+          : `<button class="btn btn-secondary" onclick="openNpcDialog('${n.id}')">${cleared ? '回顧對話' : '與 NPC 對話'}</button>`)}
+      </div>
+    </div>`;
+  }).join("");
+}
+function openNpcDialog(id) {
+  const n = (WORLD_MAPS[state.activeLevel] || []).find(x => x.id === id);
+  if (!n) return;
+  activeNpcNode = n;
+  document.getElementById("npc-name").textContent = `${n.name} — ${n.npc}`;
+  document.getElementById("npc-text").textContent = `「${n.dialog}」`;
+  document.getElementById("npc-dialog-box").style.display = "block";
+}
+function claimNpcQuest() {
+  if (!activeNpcNode) return;
+  if (!state.progress.claimedNpcs.includes(activeNpcNode.id)) {
+    state.progress.claimedNpcs.push(activeNpcNode.id);
+    gainRewards(30, activeNpcNode.rewardGold, 1);
+    showToast(`完成支線對話！獲得 +${activeNpcNode.rewardGold}G 與 1 顆進化石！`);
+  } else {
+    showToast("此支線獎勵已領取。");
+  }
+  document.getElementById("npc-dialog-box").style.display = "none";
+  renderAll();
+}
+
+function renderPetAndEquip() {
+  document.getElementById("pet-list").innerHTML = PETS.map(p => {
+    const info = getPetInfo(p.id);
+    const canEvo = !info.evolved && state.stats.totalAnswered >= p.reqQ && state.player.stones >= p.reqStone;
+    return `<div style="padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px;">
+      <div class="flex" style="justify-content:space-between;">
+        <strong>${info.displayName} ${info.evolved ? '✨' : ''}</strong>
+        <button class="btn ${state.player.activePet === p.id ? 'btn-green' : 'btn-secondary'}" onclick="selectPet('${p.id}')">${state.player.activePet === p.id ? '出戰中' : '出戰'}</button>
+      </div>
+      <div class="muted">技能：${info.displaySkill}</div>
+      ${!info.evolved ? `<div class="mt flex" style="justify-content:space-between;">
+        <span class="muted">進化條件：答題 ${p.reqQ} 題 / 進化石 ${p.reqStone} 顆</span>
+        <button class="btn btn-purple" ${canEvo ? '' : 'disabled'} onclick="evolvePet('${p.id}')">進化成 ${p.evoName}</button>
+      </div>` : ''}
+    </div>`;
+  }).join("");
+
+  const setCount = getGrammarSetCount();
+  const setBox = document.getElementById("set-bonus-info");
+  setBox.style.display = setCount >= 2 ? "inline-block" : "none";
+  setBox.textContent = "✨ 套裝效果發動中：文法大師 (2/2) — 文法題 EXP +25%";
+
+  const slotNames = { weapon: "武器", armor: "防具", accessory: "飾品" };
+  document.getElementById("equip-current").innerHTML = ["weapon", "armor", "accessory"].map(s => {
+    const eq = state.equipment[s];
+    if (!eq) return `<div class="muted">${slotNames[s]}：未裝備</div>`;
+    const mult = 1 + (eq.enhance || 0) * 0.15;
+    const cost = 50 * ((eq.enhance || 0) + 1);
+    return `<div style="padding:8px; border:1px solid var(--border); border-radius:8px; margin-bottom:6px;" class="rarity-${eq.rarity}">
+      <strong>${eq.name} +${eq.enhance || 0}</strong> [${RARITY_LABELS[eq.rarity]}]
+      <div class="muted">ATK+${Math.round(eq.atk*mult)} HP+${Math.round(eq.hp*mult)}｜${eq.special || "基礎屬性"}</div>
+      <button class="btn mt" ${(eq.enhance || 0) >= 10 ? 'disabled' : ''} onclick="enhanceEquipped('${s}')">強化（${cost}G）</button>
+    </div>`;
+  }).join("");
+
+  document.getElementById("equip-inv").innerHTML = state.inventory.length
+    ? state.inventory.map((eq, i) => `<div style="padding:8px; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;" class="rarity-${eq.rarity}">
+        <div><strong>${eq.name} +${eq.enhance || 0}</strong> (${slotNames[eq.slot]})<div class="muted" style="font-size:0.78rem;">${eq.special || ""}</div></div>
+        <button class="btn btn-secondary" onclick="equipItem(${i})">裝備</button>
+      </div>`).join("")
+    : `<p class="muted">背包目前是空的。</p>`;
+
+  document.getElementById("equip-codex").innerHTML = EQUIPMENT_POOL.map(eq => {
+    const got = state.codex.includes(eq.id);
+    return `<span class="tag ${got ? 'rarity-' + eq.rarity : ''}" style="opacity:${got?1:0.35}">${got ? '✓ ' + eq.name : '???'}</span>`;
+  }).join("");
+}
+function selectPet(id) { state.player.activePet = id; saveGame(); renderPetAndEquip(); }
+function evolvePet(id) {
+  const p = PETS.find(x => x.id === id);
+  if (!p || state.player.stones < p.reqStone) return;
+  state.player.stones -= p.reqStone; state.player.evolvedPets.push(id);
+  saveGame(); renderPetAndEquip(); showToast(`✨ ${p.name} 進化成「${p.evoName}」！`);
+}
+function equipItem(idx) {
+  const item = state.inventory[idx]; const old = state.equipment[item.slot];
+  state.equipment[item.slot] = item; state.inventory.splice(idx, 1);
+  if (old) state.inventory.push(old);
+  saveGame(); renderPetAndEquip();
+}
+function enhanceEquipped(slot) {
+  const eq = state.equipment[slot]; if (!eq || (eq.enhance || 0) >= 10) return;
+  const cost = 50 * ((eq.enhance || 0) + 1);
+  if (state.player.gold < cost) return showToast("金幣不足！");
+  state.player.gold -= cost; eq.enhance = (eq.enhance || 0) + 1;
+  saveGame(); renderPetAndEquip(); showToast(`🔨 ${eq.name} 強化至 +${eq.enhance}`);
+}
+
+// ── 圖鑑收藏渲染 ──
+let activeCodexTab = "kanji";
+function renderCodex(type = activeCodexTab, btnEl = null) {
+  activeCodexTab = type;
+  if (btnEl) {
+    btnEl.parentElement.querySelectorAll(".mini-btn").forEach(b => b.classList.remove("active"));
+    btnEl.classList.add("active");
+  }
+  const grid = document.getElementById("codex-grid");
+  const prog = document.getElementById("codex-progress");
+  if (!grid) return;
+
+  const allQ = LEVELS.flatMap(l => QUESTION_BANK[l] || []);
+  let items = [];
+  if (type === "kanji") {
+    items = allQ.filter(q => q.category.includes("漢字")).map(q => ({ unlocked: state.seenQuestions.includes(q.id), title: q.question, sub: `讀音：${q.options[q.answerIndex]}｜${q.level}` }));
+  } else if (type === "vocab") {
+    items = allQ.filter(q => q.category.includes("單字")).map(q => ({ unlocked: state.seenQuestions.includes(q.id), title: q.question, sub: `意思：${q.options[q.answerIndex]}｜${q.level}` }));
+  } else if (type === "grammar") {
+    items = allQ.filter(q => q.category.includes("文法") || q.category.includes("助詞")).map(q => ({ unlocked: state.seenQuestions.includes(q.id), title: q.grammarRule, sub: `${q.similarCompare}` }));
+  } else if (type === "boss") {
+    items = LEVELS.flatMap(l => (WORLD_MAPS[l] || []).filter(n => n.isBoss).map(b => ({ unlocked: state.progress.defeatedBossIds.includes(b.bossId), title: `👑 ${b.bossName} (${l})`, sub: `HP ${b.bossHp}｜弱點：${b.weakCat}` })));
+  } else {
+    items = PETS.map(p => ({ unlocked: true, title: `${state.player.evolvedPets.includes(p.id) ? p.evoName : p.name}`, sub: state.player.evolvedPets.includes(p.id) ? `✨ 已進化：${p.evoSkill}` : `基礎技能：${p.skill}` }));
+  }
+  const unlockedCount = items.filter(x => x.unlocked).length;
+  prog.textContent = `收藏進度：${unlockedCount} / ${items.length}`;
+  grid.innerHTML = items.map(it => `<div class="codex-item ${it.unlocked ? '' : 'locked'}">
+    <strong>${it.unlocked ? it.title : '🔒 尚未解鎖'}</strong>
+    <div class="muted" style="margin-top:4px;">${it.unlocked ? it.sub : '作答或擊敗後解鎖'}</div>
+  </div>`).join("");
+}
+
+function renderReport() {
+  const totalAns = state.stats.totalAnswered;
+  const acc = totalAns ? Math.round(state.stats.totalCorrect / totalAns * 100) : 0;
+  const minToday = Math.floor((state.daily.studySeconds || 0) / 60);
+  const minWeek = Math.floor((state.weekly.studySeconds || 0) / 60);
+  document.getElementById("report-kpis").innerHTML = `
+    <div class="kpi-box"><div class="kpi-num">${totalAns}</div><div class="muted">累計作答題數</div></div>
+    <div class="kpi-box"><div class="kpi-num">${acc}%</div><div class="muted">總體正確率</div></div>
+    <div class="kpi-box"><div class="kpi-num">${state.stats.maxCombo}</div><div class="muted">最高連擊紀錄</div></div>
+    <div class="kpi-box"><div class="kpi-num">${countMastered()}</div><div class="muted">已熟練錯題數</div></div>
+    <div class="kpi-box"><div class="kpi-num">${minToday} / ${minWeek}</div><div class="muted">今日/本週活躍(分)</div></div>`;
+
+  document.getElementById("reason-breakdown").innerHTML = Object.entries(MISTAKE_REASONS).map(([k, label]) =>
+    `<div class="kpi-box"><div class="kpi-num" style="color:var(--red);">${state.reasonStats[k] || 0}</div><div class="muted">${label}</div></div>`
+  ).join("");
+
+  document.getElementById("level-acc-chart").innerHTML = LEVELS.map(l => {
+    const ls = state.levelStats[l]; const p = ls.answered ? Math.round(ls.correct / ls.answered * 100) : 0;
+    return `<div style="margin-bottom:8px;"><div class="flex" style="justify-content:space-between;"><span>${l}</span><span class="muted">${p}% (${ls.correct}/${ls.answered})</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${p}%"></div></div></div>`;
+  }).join("");
+
+  const cats = Object.entries(state.categoryStats);
+  document.getElementById("cat-acc-chart").innerHTML = cats.length ? cats.map(([c, st]) => {
+    const t = st.correct + st.wrong; const p = Math.round(st.correct / t * 100);
+    return `<div style="margin-bottom:8px;"><div class="flex" style="justify-content:space-between;"><span>${c}</span><span class="muted">${p}% (${st.correct}/${t})</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${p}%"></div></div></div>`;
+  }).join("") : `<p class="muted">尚無數據。</p>`;
+
+  const tbody = document.querySelector("#weakness-table tbody");
+  const wEntries = Object.entries(state.weaknessByLevel[state.activeLevel] || {});
+  tbody.innerHTML = wEntries.length ? wEntries.map(([tag, st]) => {
+    const t = st.correct + st.wrong; const p = Math.round(st.correct / t * 100);
+    return `<tr><td>${tag}</td><td>${st.correct}</td><td>${st.wrong}</td><td>${p}%</td><td>${p < 65 ? '<span class="tag weak">弱點</span>' : '<span class="tag">穩定</span>'}</td></tr>`;
+  }).join("") : `<tr><td colspan="5" class="muted">尚無數據</td></tr>`;
+}
+
+function renderTasksAndAch() {
+  document.getElementById("ui-task-streak").textContent = state.daily.streak;
+  const loginBtn = document.getElementById("login-claim-btn");
+  loginBtn.disabled = state.daily.loginClaimed;
+  loginBtn.textContent = state.daily.loginClaimed ? "✅ 今日登入獎勵已領取" : "領取每日登入獎勵（+50G / +1 進化石）";
+
+  const minToday = Math.floor((state.daily.studySeconds || 0) / 60);
+  document.getElementById("daily-tasks-list").innerHTML = `
+    <div class="card" style="padding:12px; margin-bottom:8px;">每日答對 20 題：<strong>${state.daily.correctCount}/20</strong></div>
+    <div class="card" style="padding:12px; margin-bottom:8px;">每日複習 5 道錯題：<strong>${state.daily.reviewCount}/5</strong></div>
+    <div class="card" style="padding:12px; margin-bottom:8px;">每日活躍學習 10 分鐘：<strong>${minToday}/10 分</strong></div>
+    <div class="card" style="padding:12px;">完成 1 場冒險：<strong>${state.daily.adventureComplete}/1</strong></div>`;
+
+  document.getElementById("weekly-monthly-list").innerHTML = `
+    <div class="card" style="padding:12px; margin-bottom:8px;">[每週 ${state.weekly.weekKey}] 完成 100 題：<strong>${state.weekly.answered}/100</strong></div>
+    <div class="card" style="padding:12px; margin-bottom:8px;">[每週] N3 以上答對 50 題：<strong>${state.weekly.n3PlusCorrect}/50</strong></div>
+    <div class="card" style="padding:12px; margin-bottom:8px;">[每週] 擊敗 3 隻 BOSS：<strong>${state.weekly.bossKills}/3</strong></div>
+    <div class="card" style="padding:12px;">[每月 ${state.monthly.monthKey}] 完成 30 道錯題複習：<strong>${state.monthly.reviewsDone}/30</strong></div>`;
+
+  document.getElementById("achievements-list").innerHTML = ACHIEVEMENTS.map(a => {
+    const got = state.achievements.includes(a.id);
+    return `<div style="padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; opacity:${got?1:0.5}; display:flex; justify-content:space-between; align-items:center;">
+      <div><strong>${got ? '🏆' : '⬜'} ${a.name}</strong> <span class="tag">${a.title}</span><div class="muted">${a.desc}</div></div>
+      ${got ? `<button class="btn btn-secondary" onclick="equipTitle('${a.title}')">裝備稱號</button>` : ''}
+    </div>`;
+  }).join("");
+}
+function claimDailyLogin() {
+  if (state.daily.loginClaimed) return;
+  state.daily.loginClaimed = true; gainRewards(20, 50, 1); renderTasksAndAch(); showToast("🎁 已領取每日登入獎勵！");
+}
+function equipTitle(t) { state.activeTitle = t; saveGame(); showToast(`已裝備稱號「${t}」`); }
+
+function renderAll() {
+  applyPrefs(); renderHeader(); renderWorldMap(); renderPetAndEquip(); renderCodex(); renderReport(); renderTasksAndAch();
+}
+
+// ── 難度篩選 ──
+function filterPoolByDifficulty(pool) {
+  const mode = state.prefs.difficulty || "auto";
+  if (mode === "normal") return pool.filter(q => q.difficulty <= 2).length ? pool.filter(q => q.difficulty <= 2) : pool;
+  if (mode === "hard") return pool.filter(q => q.difficulty >= 2 && q.difficulty <= 4).length ? pool.filter(q => q.difficulty >= 2 && q.difficulty <= 4) : pool;
+  if (mode === "hell") return pool.filter(q => q.difficulty >= 3).length ? pool.filter(q => q.difficulty >= 3) : pool;
+  return pool;
+}
+
+// ── 戰鬥與 BOSS 多階段機制 ──
+function startQuizMode(mode) {
+  let pool = mode === "due" ? getDueQuestions() : filterPoolByDifficulty(QUESTION_BANK[state.activeLevel] || []);
+  if (mode === "due" && !pool.length) return showToast("🎉 今天沒有需要複習的到期錯題！");
+  const { maxHp } = getPlayerStats();
+  session = {
+    mode, level: state.activeLevel,
+    title: mode === "due" ? "今日 SRS 複習" : mode === "adventure" ? "10 題冒險" : mode === "weakness" ? "弱點特訓" : "無盡模式",
+    hp: maxHp, maxHp, combo: 0, answered: 0, total: mode === "endless" ? 999 : (mode === "due" ? pool.length : 10),
+    hintUsed: false, answeredLock: false, usedIds: [],
+    shields: getPetInfo().id === "turtle" ? (getPetInfo().evolved ? 2 : 1) : 0,
+    pool, currentQ: null, boss: null
+  };
+  document.getElementById("mode-selector").style.display = "none";
+  document.getElementById("battle-area").style.display = "block";
+  nextQuestion();
+}
+
+function startBossBattle(bossId, bossName, bossHp, weakCat = "文法") {
+  document.querySelector('nav button[data-tab="modes"]').click();
+  const { maxHp } = getPlayerStats();
+  session = {
+    mode: "boss", level: state.activeLevel, title: `BOSS 戰：${bossName}`,
+    hp: maxHp, maxHp, combo: 0, answered: 0, total: 999,
+    hintUsed: false, answeredLock: false, usedIds: [],
+    shields: getPetInfo().id === "turtle" ? (getPetInfo().evolved ? 2 : 1) : 0,
+    bossFirstMissUsed: false,
+    pool: QUESTION_BANK[state.activeLevel] || [], currentQ: null,
+    boss: { id: bossId, name: bossName, hp: bossHp, maxHp: bossHp, weakCat, phase: 1, shieldHits: 0, danger: 0 }
+  };
+  document.getElementById("mode-selector").style.display = "none";
+  document.getElementById("battle-area").style.display = "block";
+  nextQuestion();
+}
+
+function exitBattle() {
+  session = null;
+  document.getElementById("mode-selector").style.display = "grid";
+  document.getElementById("battle-area").style.display = "none";
+  renderAll();
+}
+
+function nextQuestion() {
+  if (!session) return;
+  if (session.hp <= 0) return showOverlay(false, "DEFEAT...", "體力耗盡，戰鬥失敗！");
+  if (!session.boss && session.answered >= session.total) {
+    if (session.mode === "adventure") {
+      state.stats.adventureCompleted += 1;
+      state.daily.adventureComplete = 1;
+      gainRewards(60, 40, 1);
+    } else {
+      gainRewards(40, 25, 0);
+    }
+    return showOverlay(true, "CLEAR!", "順利完成本次挑戰，獎勵已發放！");
+  }
+
+  let activePool = (session.pool && session.pool.length) ? session.pool : (QUESTION_BANK[session.level] || FALLBACK_BANK.N5);
+  let cands = activePool.filter(x => !session.usedIds.includes(x.id));
+  if (!cands.length) { session.usedIds = []; cands = activePool; }
+  const q = cands[Math.floor(Math.random() * cands.length)];
+  session.usedIds.push(q.id);
+  session.answeredLock = false;
+  session.hintUsed = false;
+
+  const opts = shuffleArray(q.options.map((t, i) => ({ text: t, isCorrect: i === q.answerIndex })));
+  session.currentQ = { ...q, shuffledOpts: opts };
+
+  document.getElementById("battle-title").textContent = session.title;
+  document.getElementById("battle-lvl-badge").textContent = q.level;
+  document.getElementById("battle-progress").textContent = session.boss ? "BOSS" : `剩餘 ${session.total - session.answered} 題 (${session.answered}/${session.total})`;
+  document.getElementById("battle-combo").textContent = `連擊 ${session.combo}`;
+  document.getElementById("player-hp-text").textContent = `${session.hp}/${session.maxHp}`;
+  document.getElementById("player-hp-bar").style.width = `${Math.max(0, session.hp / session.maxHp * 100)}%`;
+
+  if (session.boss) {
+    const b = session.boss;
+    document.getElementById("enemy-status").style.display = "block";
+    document.getElementById("enemy-name").textContent = b.name;
+    document.getElementById("enemy-hp-text").textContent = `${b.hp}/${b.maxHp}`;
+    document.getElementById("enemy-hp-bar").style.width = `${Math.max(0, b.hp / b.maxHp * 100)}%`;
+    document.getElementById("boss-phase-badge").textContent = `階段 ${b.phase}`;
+    document.getElementById("boss-weak-badge").style.display = "inline-block";
+    document.getElementById("boss-weak-badge").textContent = `弱點：${b.weakCat}`;
+    const sb = document.getElementById("boss-shield-badge");
+    if (b.shieldHits > 0) { sb.style.display = "inline-block"; sb.textContent = `🛡 護盾：需再連對 ${b.shieldHits} 題`; }
+    else sb.style.display = "none";
+    document.getElementById("boss-danger-text").textContent = `${b.danger}/100`;
+    document.getElementById("boss-danger-bar").style.width = `${b.danger}%`;
+  } else {
+    document.getElementById("enemy-status").style.display = "none";
+  }
+
+  const stars = "★".repeat(q.difficulty || 1);
+  document.getElementById("q-tags").innerHTML = `<span class="diff-badge">${stars}</span> <span class="tag">${q.category}</span>` + (q.tags || []).map(t => `<span class="tag">${t}</span>`).join("");
+  document.getElementById("q-text").textContent = q.question;
+  document.getElementById("q-options").innerHTML = opts.map((o, i) => `<button class="opt-btn" id="opt-${i}" onclick="answerQuestion(${i})"><span class="kbd-hint">${i+1}</span>${o.text}</button>`).join("");
+  document.getElementById("q-explanation").style.display = "none";
+  document.getElementById("mistake-reason-box").style.display = "none";
+  document.getElementById("next-btn").style.display = "none";
+  document.getElementById("hint-btn").style.display = getPetInfo().id === "fox" ? "inline-block" : "none";
+}
+
+function buildFullExplanationHtml(q, isCorrect) {
+  return `
+    <div><strong>${isCorrect ? "✅ 答對了！" : "❌ 答錯了"}</strong> ${q.explanation || ""}</div>
+    <div class="exp-grid">
+      <div class="exp-row"><strong>正解與讀音：</strong>${q.options[q.answerIndex]}${q.reading ? `（${q.reading}）` : ""}</div>
+      <div class="exp-row"><strong>中文意思：</strong>${q.meaningZh}</div>
+      <div class="exp-row"><strong>文法接續：</strong>${q.grammarRule}</div>
+      <div class="exp-row"><strong>為何其他選項錯：</strong>${q.wrongReasons}</div>
+      <div class="exp-row"><strong>相似文法比較：</strong>${q.similarCompare}</div>
+      <div class="exp-row"><strong>例句：</strong>${q.example} <span class="muted">${q.exampleZh}</span></div>
+    </div>`;
+}
+
+function answerQuestion(idx) {
+  if (!session || session.answeredLock || !session.currentQ) return;
+  session.answeredLock = true;
+  const q = session.currentQ;
+  const isCorrect = q.shuffledOpts[idx].isCorrect;
+  document.querySelectorAll(".opt-btn").forEach((b, i) => {
+    b.disabled = true;
+    if (q.shuffledOpts[i].isCorrect) b.classList.add("correct");
+    else if (i === idx && !isCorrect) b.classList.add("wrong");
+  });
+  recordAnswer(q, isCorrect);
+  session.answered += 1;
+
+  if (isCorrect) {
+    session.combo += 1;
+    if (session.combo > state.stats.maxCombo) state.stats.maxCombo = session.combo;
+    let { atk } = getPlayerStats();
+    const pet = getPetInfo();
+    if (pet.id === "cat" && session.combo >= (pet.evolved ? 2 : 3)) atk = Math.round(atk * (pet.evolved ? 1.5 : 1.3));
+    if (session.combo >= 3) { atk = Math.round(atk * 1.25); showToast("🔥 連擊暴擊！傷害 +25%"); }
+    if (q.category === "文法") gainRewards(5, 0, 0, true);
+
+    if (session.boss) {
+      const b = session.boss;
+      if (q.category === b.weakCat) { atk *= 2; showToast(`⚡ 命中弱點（${b.weakCat}）！雙倍傷害！`); }
+      if (b.shieldHits > 0) {
+        b.shieldHits -= 1;
+        atk = Math.round(atk * 0.35);
+        showToast(b.shieldHits === 0 ? "💥 成功擊破 BOSS 護盾！" : `🛡 護盾吸收傷害（剩 ${b.shieldHits} 次破盾）`);
+      }
+      b.hp = Math.max(0, b.hp - atk);
+      // 階段切換觸發護盾
+      if (b.phase === 1 && b.hp > 0 && b.hp <= b.maxHp * 0.55) {
+        b.phase = 2; b.shieldHits = 2;
+        showToast(`⚠️ ${b.name} 進入階段 2！開啟護盾（需連對 2 題）`);
+      }
+      if (b.hp <= 0) {
+        state.stats.bossDefeatedCount += 1;
+        state.weekly.bossKills = (state.weekly.bossKills || 0) + 1;
+        if (!state.progress.defeatedBossIds.includes(b.id)) state.progress.defeatedBossIds.push(b.id);
+        gainRewards(120, 100, 2);
+        dropBossEquip();
+        checkAchievements();
+        document.getElementById("enemy-hp-text").textContent = `0/${b.maxHp}`;
+        document.getElementById("enemy-hp-bar").style.width = "0%";
+        triggerBossKillFx();
+        setTimeout(() => showOverlay(true, "BOSS DEFEATED!", `成功擊敗 ${b.name}！獲得裝備與進化石！`), 420);
+        return;
+      }
+    }
+  } else {
+    lastMistakeQId = q.id;
+    const reasonBox = document.getElementById("mistake-reason-box");
+    const curR = state.srs[q.id]?.reason || classifyMistakeReason(q);
+    reasonBox.innerHTML = `<span class="muted">標記錯題原因：</span> ` + Object.entries(MISTAKE_REASONS).map(([k, v]) =>
+      `<button class="reason-btn ${k === curR ? 'active' : ''}" data-r="${k}" onclick="setMistakeReason('${k}')">${v}</button>`
+    ).join(" ");
+    reasonBox.style.display = "flex";
+    reasonBox.style.flexWrap = "wrap";
+    reasonBox.style.gap = "6px";
+    reasonBox.style.alignItems = "center";
+
+    let dmg = 18;
+    if (q.category === "漢字讀音" && hasEquipEffect("kanji_guard")) {
+      dmg = Math.round(dmg * 0.5);
+      showToast("👁 漢字之眼發動：傷害減半！");
+    }
+    if (session.boss && hasEquipEffect("boss_first_miss_guard") && !session.bossFirstMissUsed) {
+      session.bossFirstMissUsed = true;
+      showToast("🧣 勇者披風發動：免疫 BOSS 戰第一次傷害！");
+    } else if (session.shields > 0) {
+      session.shields -= 1;
+      showToast("🛡️ 寵物護盾抵消了傷害！");
+    } else {
+      session.combo = 0;
+      if (session.boss) {
+        session.boss.danger = Math.min(100, session.boss.danger + 35);
+        if (session.boss.danger >= 100) {
+          session.boss.danger = 0; dmg += 14;
+          showToast(`💥 ${session.boss.name} 危險值爆滿，發動強力攻擊！`);
+        }
+      }
+      session.hp = Math.max(0, session.hp - dmg);
+    }
+  }
+
+  document.getElementById("q-explanation").innerHTML = buildFullExplanationHtml(q, isCorrect);
+  document.getElementById("q-explanation").style.display = "block";
+  document.getElementById("next-btn").style.display = "inline-block";
+  saveGame();
+}
+
+// ── 鍵盤 1–4 作答與 Enter 下一題 ──
+document.addEventListener("keydown", (e) => {
+  if (!session || document.getElementById("battle-area").style.display !== "block") return;
+  if (["1", "2", "3", "4"].includes(e.key) && !session.answeredLock) {
+    answerQuestion(Number(e.key) - 1);
+  } else if (e.key === "Enter" && session.answeredLock) {
+    const nb = document.getElementById("next-btn");
+    if (nb && nb.style.display !== "none") nextQuestion();
+  }
+});
+
+// ── 戰鬥中離開提醒 ──
+window.addEventListener("beforeunload", (e) => {
+  if (session) { e.preventDefault(); e.returnValue = ""; }
+});
+
+function usePetHint() {
+  if (!session || session.hintUsed || session.answeredLock) return;
+  session.hintUsed = true;
+  const maxRem = getPetInfo().evolved ? 2 : 1;
+  let removed = 0;
+  session.currentQ.shuffledOpts.forEach((o, i) => {
+    if (!o.isCorrect && removed < maxRem) {
+      const b = document.getElementById("opt-" + i);
+      if (b) { b.disabled = true; b.style.opacity = "0.25"; removed++; }
+    }
+  });
+}
+
+function dropBossEquip() {
+  const item = EQUIPMENT_POOL[Math.floor(Math.random() * EQUIPMENT_POOL.length)];
+  state.inventory.push({ ...item, uid: "eq_" + Date.now(), enhance: 0 });
+  if (!state.codex.includes(item.id)) state.codex.push(item.id);
+  showToast(`🎁 BOSS 掉落：${item.name}`);
+}
+
+function triggerBossKillFx() {
+  const battleArea = document.getElementById("battle-area");
+  const flashLayer = document.getElementById("boss-flash-layer");
+  if (battleArea) { battleArea.classList.remove("boss-kill-shake"); void battleArea.offsetWidth; battleArea.classList.add("boss-kill-shake"); }
+  if (flashLayer) { flashLayer.classList.remove("active"); void flashLayer.offsetWidth; flashLayer.classList.add("active"); }
+  const colors = ["#ffd166", "#f4a261", "#4ecdc4", "#ff6b6b", "#b388ff"];
+  for (let i = 0; i < 45; i++) {
+    const p = document.createElement("div");
+    const size = Math.random() * 9 + 6;
+    p.style.position = "fixed"; p.style.left = "50%"; p.style.top = "45%";
+    p.style.width = size + "px"; p.style.height = size + "px";
+    p.style.borderRadius = "50%"; p.style.background = colors[Math.floor(Math.random() * colors.length)];
+    p.style.pointerEvents = "none"; p.style.zIndex = "2100";
+    document.body.appendChild(p);
+    const angle = Math.random() * Math.PI * 2;
+    const dist = Math.random() * 280 + 80;
+    p.animate([
+      { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+      { transform: `translate(calc(-50% + ${Math.cos(angle)*dist}px), calc(-50% + ${Math.sin(angle)*dist-40}px)) scale(0)`, opacity: 0 }
+    ], { duration: 700 + Math.random() * 500, easing: "cubic-bezier(0.1, 0.8, 0.2, 1)", fill: "forwards" }).onfinish = () => p.remove();
+  }
+}
+
+let victoryAnimId = null;
+function startVictoryCanvasAnim(bossName = "BOSS") {
+  const canvas = document.getElementById("victory-anim-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  cancelAnimationFrame(victoryAnimId);
+  const colors = ["#ffd166", "#f4a261", "#4ecdc4", "#ff6b6b", "#b388ff", "#ffffff"];
+  const particles = Array.from({ length: 70 }, () => ({
+    x: canvas.width / 2, y: canvas.height / 2,
+    vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.75) * 13,
+    size: Math.random() * 8 + 3, color: colors[Math.floor(Math.random() * colors.length)], life: Math.random()
+  }));
+  let t = 0;
+  function frame() {
+    t += 0.06;
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const grad = ctx.createRadialGradient(w/2, h/2, 30, w/2, h/2, 520);
+    grad.addColorStop(0, "#3b2f63"); grad.addColorStop(1, "#0b0d18");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+    ctx.save(); ctx.translate(w/2, h/2); ctx.rotate(t * 0.25);
+    ctx.fillStyle = "rgba(255, 209, 102, 0.08)";
+    for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-28,-560); ctx.lineTo(28,-560); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    const bob = Math.sin(t * 2.6) * 16;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "110px sans-serif"; ctx.fillText("🐕", w/2 - 90, h/2 + 10 + bob);
+    ctx.save(); ctx.translate(w/2 + 95, h/2 - 10 - bob * 0.5); ctx.rotate(Math.sin(t*5.2)*0.22);
+    ctx.font = "86px sans-serif"; ctx.fillText("⚔️", 0, 0); ctx.restore();
+    ctx.fillStyle = "#ffd166"; ctx.font = "900 46px 'Noto Sans TC', sans-serif";
+    ctx.fillText("VICTORY! 討伐成功！", w/2, 92);
+    ctx.fillStyle = "#eef0f7"; ctx.font = "700 26px 'Noto Sans TC', sans-serif";
+    ctx.fillText(`${bossName} 擊破！`, w/2, h - 48);
+    for (const p of particles) {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.24; p.life -= 0.013;
+      if (p.life <= 0) { p.x = w/2 + (Math.random()-0.5)*120; p.y = h/2 - 20; p.vx = (Math.random()-0.5)*14; p.vy = (Math.random()-0.85)*13; p.life = 1; }
+      ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    victoryAnimId = requestAnimationFrame(frame);
+  }
+  frame();
+}
+function stopVictoryCanvasAnim() { cancelAnimationFrame(victoryAnimId); victoryAnimId = null; }
+
+function showOverlay(win, title, sub) {
+  const ov = document.getElementById("fx-overlay");
+  const videoWrap = document.getElementById("victory-video-wrap");
+  const emoji = document.getElementById("fx-emoji");
+  ov.className = "fx-overlay " + (win ? "" : "lose");
+  document.getElementById("fx-title").textContent = title;
+  document.getElementById("fx-sub").textContent = sub;
+  if (win) {
+    emoji.style.display = "none"; videoWrap.classList.add("show");
+    startVictoryCanvasAnim((session && session.boss && session.boss.name) ? session.boss.name : "關卡");
+  } else {
+    stopVictoryCanvasAnim(); videoWrap.classList.remove("show");
+    emoji.style.display = "block"; emoji.textContent = "💀";
+  }
+  ov.style.display = "flex";
+}
+function closeFxOverlay() { stopVictoryCanvasAnim(); document.getElementById("fx-overlay").style.display = "none"; exitBattle(); }
+
+function exportSave() { document.getElementById("save-textarea").value = JSON.stringify(state, null, 2); showToast("已匯出 V6 JSON"); }
+function importSave() {
+  try {
+    const res = migrateAndValidateSave(JSON.parse(document.getElementById("save-textarea").value));
+    if (!res.ok) return showToast("匯入失敗：" + res.reason);
+    state = res.data; saveGame(); renderAll(); showToast("✅ 存檔驗證並匯入成功！");
+  } catch (e) { showToast("JSON 格式錯誤"); }
+}
+function resetSave() { if (confirm("確定重置所有進度？")) { state = DEFAULT_SAVE(); saveGame(); renderAll(); } }
+
+checkPeriodResets();
+renderAll();
+</script>
+</body>
+</html>
